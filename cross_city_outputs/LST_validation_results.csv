@@ -1,0 +1,3 @@
+city,n_valid,lst_mean,lst_std,lst_p5,lst_p95,in_range_pct,corrected_mean,era5_urban_ref,bias_C,bias_pct,eps_mean,delta_emis_C,ndvi_lst_slope,ndvi_lst_r,slope_plausible,verdict
+Dodoma,11165,48.013,2.627,43.702,51.805,98.7,40.459,35.8,4.659,13.01,0.986,4.554,-16.52,-0.2209,True,ACCEPTABLE — bias < ±5 °C after correction
+La Paz,588,23.792,3.627,17.457,29.298,100.0,17.104,17.6,-0.496,-2.82,0.9861,4.188,-17.63,-0.3667,True,PASS — within ERA5 interannual variability (2σ)

@@ -1,0 +1,7 @@
+city,folder,region,income,n_valid,area_km2,coverage_pct,mean_acc,cv,low_pct,morans_i,morans_p,morans_p_str,moran_subsampled,completeness_class
+Bangkok,Thailand,SE Asia,Upper-middle,6517,1629.2,99.98,0.4104,0.678,22.14,0.9862,0.002,0.0020,False,High
+Johannesburg,South_Africa,Sub-Saharan Afr.,Upper-middle,7660,1915.0,99.99,0.1707,1.094,52.92,0.9893,0.002,0.0020,False,Moderate
+Dhaka,Bangladesh,South Asia,Lower-middle,1228,307.0,100.0,0.3341,0.709,16.69,0.9804,0.002,0.0020,False,High
+Abuja,Nigeria,Sub-Saharan Afr.,Lower-middle,29292,7323.0,39.81,0.0245,2.133,92.07,0.7082,0.002,0.0020,False,Critical
+Dodoma,Tanzania,Sub-Saharan Afr.,Low,10411,2602.8,67.37,0.013,4.483,95.84,0.8306,0.002,0.0020,False,Critical
+La Paz,Bolivia,Latin America,Lower-middle,590,147.5,99.83,0.5615,0.429,4.07,0.9539,0.002,0.0020,False,High
