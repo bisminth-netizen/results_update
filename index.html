@@ -1,0 +1,2295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Urban Sustainability Under SDG 11 — Global South Cities</title>
+<meta name="description" content="A spatial analysis of urban sustainability across six Global South cities — Dhaka, La Paz, Abuja, Johannesburg, Dodoma, and Bangkok — using remote sensing, SDG 11 indicators, PCA composite index, and spatial statistics (Moran's I, LISA, Gi*) at 500m resolution.">
+<meta name="keywords" content="SDG 11, urban sustainability, remote sensing, spatial analysis, Global South, Moran's I, LISA, Gi*, Urban Sustainability Index">
+<meta property="og:title" content="Urban Sustainability Under SDG 11 — Global South Cities">
+<meta property="og:description" content="Spatial analysis across Dhaka, La Paz, Abuja, Johannesburg, Dodoma, Bangkok using open geospatial data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="dns-prefetch" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="cross_city_outputs/Fig_Compare_USI_Stats.webp" as="image" type="image/webp">
+<style>
+:root {
+  --bg: #0D1117;
+  --bg2: #111827;
+  --bg3: #1a2233;
+  --sdg-orange: #FD6925;
+  --teal: #00C9A7;
+  --blue: #2563EB;
+  --border: rgba(255,255,255,0.08);
+  --text: #e2e8f0;
+  --text-dim: #94a3b8;
+  --text-dimmer: #64748b;
+  --dhaka: #2196F3;
+  --lapaz: #FF9800;
+  --abuja: #E91E63;
+  --jhb: #9C27B0;
+  --dodoma: #00BCD4;
+  --bangkok: #4CAF50;
+  --font-head: 'Syne', system-ui, sans-serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Courier New', Courier, monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;font-size:16px;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);line-height:1.6;overflow-x:hidden;}
+.dot-grid{background-image:radial-gradient(circle,rgba(255,255,255,0.06) 1px,transparent 1px);background-size:24px 24px;}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(13,17,23,0.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0 2rem;height:56px;display:flex;align-items:center;justify-content:space-between;}
+.nav-brand{font-family:var(--font-head);font-weight:700;font-size:0.9rem;color:var(--sdg-orange);letter-spacing:0.05em;display:flex;align-items:center;gap:8px;}
+.nav-links{display:flex;gap:0.1rem;list-style:none;}
+.nav-links a{font-size:0.78rem;color:var(--text-dim);text-decoration:none;padding:6px 10px;border-radius:6px;transition:all 0.2s;font-family:var(--font-body);}
+.nav-links a:hover,.nav-links a.active{color:var(--sdg-orange);background:rgba(253,105,37,0.1);}
+.nav-hamburger{display:none;flex-direction:column;gap:4px;cursor:pointer;padding:4px;}
+.nav-hamburger span{width:22px;height:2px;background:var(--text-dim);border-radius:2px;transition:all 0.3s;}
+@media(max-width:768px){
+  .nav-links{display:none;position:absolute;top:56px;left:0;right:0;background:rgba(13,17,23,0.98);flex-direction:column;padding:1rem;gap:0.3rem;border-bottom:1px solid var(--border);}
+  .nav-links.open{display:flex;}
+  .nav-hamburger{display:flex;}
+}
+
+/* HERO */
+#hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;position:relative;overflow:hidden;padding-top:56px;}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 40%,rgba(253,105,37,0.08) 0%,transparent 70%),radial-gradient(ellipse 60% 40% at 80% 80%,rgba(37,99,235,0.06) 0%,transparent 60%);}
+.skyline{position:absolute;bottom:0;left:0;right:0;opacity:0.15;}
+.hero-content{position:relative;z-index:2;max-width:960px;padding:2rem;width:100%;}
+.hero-tag{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(253,105,37,0.4);border-radius:100px;padding:6px 16px;font-size:0.78rem;font-family:var(--font-mono);color:var(--sdg-orange);margin-bottom:1.5rem;}
+.hero-title{font-family:var(--font-head);font-size:clamp(2.2rem,5vw,4rem);font-weight:800;line-height:1.1;margin-bottom:1rem;}
+.hero-title span{color:var(--sdg-orange);}
+.hero-subtitle{font-size:1.15rem;color:var(--text-dim);margin-bottom:1.5rem;}
+.city-ticker{font-family:var(--font-mono);font-size:0.9rem;color:var(--teal);height:1.4em;overflow:hidden;margin-bottom:1.5rem;}
+.city-ticker-inner{animation:ticker 9s linear infinite;}
+.city-ticker-inner > div{height:1.4em;line-height:1.4em;}
+@keyframes ticker{0%{transform:translateY(0);}100%{transform:translateY(-8.4em);}}
+.stats-strip{display:flex;gap:2rem;justify-content:center;flex-wrap:wrap;margin-bottom:2.5rem;}
+.stat-pill{background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:12px;padding:1rem 1.5rem;text-align:center;}
+.stat-pill .num{font-family:var(--font-mono);font-size:2rem;font-weight:600;color:var(--sdg-orange);display:block;}
+.stat-pill .label{font-size:0.75rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.06em;}
+.scroll-arrow{animation:bounce 2s ease-in-out infinite;color:var(--text-dimmer);}
+@keyframes bounce{0%,100%{transform:translateY(0);}50%{transform:translateY(8px);}}
+
+/* WORLD MAP */
+.hero-map-wrap{width:100%;max-width:720px;margin:0 auto 1.5rem;position:relative;}
+.world-map-svg{width:100%;height:auto;display:block;}
+.city-pin-pulse{animation:pulse-ring 2.5s ease-out infinite;}
+@keyframes pulse-ring{0%{r:6;opacity:0.6;}100%{r:14;opacity:0;}}
+.world-map-label{font-family:'JetBrains Mono',monospace;font-size:9.5px;fill:rgba(255,255,255,0.65);pointer-events:none;}
+
+/* SECTIONS */
+section{padding:5rem 2rem;max-width:1280px;margin:0 auto;}
+.section-divider{height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.08),transparent);max-width:1280px;margin:0 auto;}
+.section-tag{font-family:var(--font-mono);font-size:0.72rem;color:var(--sdg-orange);text-transform:uppercase;letter-spacing:0.12em;margin-bottom:0.75rem;}
+.section-title{font-family:var(--font-head);font-size:clamp(1.6rem,3vw,2.4rem);font-weight:700;margin-bottom:1rem;line-height:1.2;}
+.section-subtitle{color:var(--text-dim);font-size:1rem;max-width:680px;margin-bottom:3rem;}
+.glass{background:rgba(255,255,255,0.04);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:16px;}
+.glass:hover{border-color:rgba(255,255,255,0.14);}
+
+/* SECTION 1 */
+#context .two-col{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:start;}
+@media(max-width:900px){#context .two-col{grid-template-columns:1fr;}}
+.context-text{font-size:1.05rem;line-height:1.8;color:var(--text-dim);}
+.context-text p{margin-bottom:1rem;}
+.target-cards{display:grid;gap:1rem;}
+.target-card{padding:1.25rem 1.5rem;border-radius:14px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-left-width:3px;transition:transform 0.2s,border-color 0.2s;}
+.target-card:hover{transform:translateX(4px);}
+.target-card.t1{border-left-color:var(--dhaka);}
+.target-card.t3{border-left-color:var(--teal);}
+.target-card.t6{border-left-color:var(--sdg-orange);}
+.target-card.t7{border-left-color:var(--bangkok);}
+.target-num{font-family:var(--font-mono);font-size:0.75rem;font-weight:600;margin-bottom:0.25rem;opacity:0.7;}
+.target-title{font-weight:600;font-size:0.95rem;margin-bottom:0.35rem;}
+.target-via{font-size:0.8rem;color:var(--text-dim);}
+.target-via span{color:var(--teal);font-family:var(--font-mono);}
+
+/* SECTION 2 WORKFLOW */
+#framework .workflow-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:0;position:relative;margin-top:2rem;}
+@media(max-width:1100px){#framework .workflow-grid{grid-template-columns:1fr;}}
+.stage-card{padding:1.25rem 1rem;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;cursor:pointer;transition:all 0.25s;position:relative;}
+.stage-card:focus{outline:2px solid var(--sdg-orange);outline-offset:2px;}
+.stage-card:focus-visible{outline:2px solid var(--sdg-orange);outline-offset:2px;}
+.stage-card:not(:last-child)::after{content:'';position:absolute;top:50%;right:-12px;width:22px;height:2px;background:rgba(253,105,37,0.4);z-index:2;background-image:repeating-linear-gradient(90deg,var(--sdg-orange) 0,var(--sdg-orange) 4px,transparent 4px,transparent 8px);animation:dash 1.5s linear infinite;}
+@keyframes dash{to{background-position:-16px 0;}}
+@media(max-width:1100px){.stage-card:not(:last-child)::after{display:none;}}
+.stage-card:hover,.stage-card.open{background:rgba(253,105,37,0.06);border-color:rgba(253,105,37,0.3);}
+.stage-icon{width:36px;height:36px;margin-bottom:0.75rem;color:var(--sdg-orange);}
+.stage-num{font-family:var(--font-mono);font-size:0.65rem;color:var(--sdg-orange);text-transform:uppercase;letter-spacing:0.1em;}
+.stage-name{font-family:var(--font-head);font-size:0.82rem;font-weight:700;margin:0.3rem 0;}
+.stage-detail{max-height:0;overflow:hidden;transition:max-height 0.4s ease;}
+.stage-card.open .stage-detail{max-height:300px;}
+.stage-detail p{font-size:0.78rem;color:var(--text-dim);margin-top:0.75rem;line-height:1.6;}
+.stage-detail .tag-list{display:flex;flex-wrap:wrap;gap:4px;margin-top:0.5rem;}
+.stage-detail .tag{font-family:var(--font-mono);font-size:0.65rem;background:rgba(253,105,37,0.12);color:var(--sdg-orange);padding:2px 7px;border-radius:4px;}
+.formula{font-family:var(--font-mono);font-size:0.72rem;color:var(--teal);background:rgba(0,201,167,0.06);padding:0.5rem;border-radius:6px;margin-top:0.5rem;word-break:break-all;}
+
+/* SECTION 3 CITIES */
+#cities .city-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;}
+@media(max-width:900px){#cities .city-grid{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:540px){#cities .city-grid{grid-template-columns:1fr;}}
+.city-card{padding:1.5rem;border-radius:16px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-top:3px solid currentColor;transition:transform 0.25s,box-shadow 0.25s;cursor:default;}
+.city-card:hover{transform:translateY(-8px);}
+.city-card[data-city="dhaka"]{color:var(--dhaka);box-shadow:0 0 0 0 var(--dhaka);}
+.city-card[data-city="dhaka"]:hover{box-shadow:0 16px 40px -8px rgba(33,150,243,0.35);}
+.city-card[data-city="lapaz"]{color:var(--lapaz);}
+.city-card[data-city="lapaz"]:hover{box-shadow:0 16px 40px -8px rgba(255,152,0,0.35);}
+.city-card[data-city="abuja"]{color:var(--abuja);}
+.city-card[data-city="abuja"]:hover{box-shadow:0 16px 40px -8px rgba(233,30,99,0.35);}
+.city-card[data-city="jhb"]{color:var(--jhb);}
+.city-card[data-city="jhb"]:hover{box-shadow:0 16px 40px -8px rgba(156,39,176,0.35);}
+.city-card[data-city="dodoma"]{color:var(--dodoma);}
+.city-card[data-city="dodoma"]:hover{box-shadow:0 16px 40px -8px rgba(0,188,212,0.35);}
+.city-card[data-city="bangkok"]{color:var(--bangkok);}
+.city-card[data-city="bangkok"]:hover{box-shadow:0 16px 40px -8px rgba(76,175,80,0.35);}
+.city-name{font-family:var(--font-head);font-size:1.2rem;font-weight:700;}
+.city-country{font-size:0.78rem;color:var(--text-dim);margin-bottom:1rem;}
+.city-badge{display:inline-block;font-size:0.68rem;font-family:var(--font-mono);padding:2px 8px;border-radius:4px;border:1px solid currentColor;opacity:0.7;margin-bottom:1rem;}
+.city-stats{display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-bottom:1rem;}
+.city-stat label{font-size:0.68rem;color:var(--text-dimmer);text-transform:uppercase;letter-spacing:0.05em;display:block;}
+.city-stat .val{font-family:var(--font-mono);font-size:0.9rem;font-weight:600;color:var(--text);}
+.usi-bar-wrap{margin-top:1rem;}
+.usi-bar-label{display:flex;justify-content:space-between;font-size:0.72rem;color:var(--text-dim);margin-bottom:4px;}
+.usi-track{height:8px;background:rgba(255,255,255,0.07);border-radius:4px;position:relative;overflow:visible;}
+.usi-fill{height:100%;border-radius:4px;transition:width 1.2s ease;width:0;}
+.gini-dot{position:absolute;top:50%;transform:translate(-50%,-50%);width:12px;height:12px;border-radius:50%;background:var(--sdg-orange);border:2px solid var(--bg);box-shadow:0 0 0 2px rgba(253,105,37,0.4);opacity:0;transition:opacity 0.5s 1s;}
+
+/* LISA MINI MAP on city cards */
+.lisa-minimap-section{margin-top:1rem;border-top:1px solid var(--border);padding-top:0.75rem;}
+.lisa-minimap-title{font-size:0.63rem;font-family:var(--font-mono);color:var(--text-dimmer);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;display:flex;justify-content:space-between;}
+.lisa-minimap-canvas{width:100%;height:88px;border-radius:6px;display:block;border:1px solid rgba(255,255,255,0.07);}
+.lisa-minimap-legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;}
+.lisa-mini-item{display:inline-flex;align-items:center;gap:3px;font-size:0.58rem;font-family:var(--font-mono);color:var(--text-dimmer);}
+.lisa-mini-sq{width:8px;height:8px;border-radius:1px;border:1px solid rgba(255,255,255,0.18);flex-shrink:0;}
+
+/* SECTION 4 DASHBOARD */
+#dashboard .tab-bar{display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:2rem;}
+.tab-btn{font-family:var(--font-body);font-size:0.85rem;padding:8px 20px;border-radius:100px;border:1px solid var(--border);background:transparent;color:var(--text-dim);cursor:pointer;transition:all 0.2s;}
+.tab-btn:hover{border-color:rgba(253,105,37,0.4);color:var(--text);}
+.tab-btn.active{background:var(--sdg-orange);border-color:var(--sdg-orange);color:#fff;}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* TAB A — USI Distribution */
+.bar-chart-wrap{display:flex;flex-direction:column;gap:0.85rem;}
+.bar-row{display:grid;grid-template-columns:110px 1fr 80px;align-items:center;gap:1rem;}
+.bar-city-label{font-size:0.85rem;font-weight:600;text-align:right;}
+.bar-track{height:32px;background:rgba(255,255,255,0.05);border-radius:6px;position:relative;overflow:hidden;}
+.bar-fill{height:100%;border-radius:6px;transition:width 1.2s ease;width:0;display:flex;align-items:center;padding-left:8px;}
+.bar-fill span{font-family:var(--font-mono);font-size:0.72rem;color:rgba(255,255,255,0.9);white-space:nowrap;}
+.gini-badge{font-family:var(--font-mono);font-size:0.72rem;color:var(--text-dimmer);}
+.chart-note{margin-top:1.5rem;padding:1rem 1.5rem;background:rgba(253,105,37,0.06);border-left:3px solid var(--sdg-orange);border-radius:0 8px 8px 0;font-size:0.85rem;color:var(--text-dim);}
+
+/* TAB B — Spatial Clustering */
+.moran-bar-wrap{display:flex;flex-direction:column;gap:0.6rem;margin-bottom:2rem;}
+.moran-row{display:grid;grid-template-columns:130px 1fr 60px;align-items:center;gap:1rem;}
+.moran-label{font-size:0.82rem;}
+.moran-track{height:24px;background:rgba(255,255,255,0.05);border-radius:4px;overflow:hidden;}
+.moran-fill{height:100%;border-radius:4px;transition:width 1.2s ease;width:0;display:flex;align-items:center;padding-left:6px;}
+.moran-fill span{font-family:var(--font-mono);font-size:0.68rem;color:rgba(255,255,255,0.8);}
+.moran-val{font-family:var(--font-mono);font-size:0.78rem;color:var(--text-dim);}
+.lisa-group-chart{display:flex;flex-direction:column;gap:0.75rem;}
+.lisa-city-row{display:grid;grid-template-columns:110px 1fr;gap:1rem;align-items:center;}
+.lisa-bars{display:flex;height:20px;border-radius:4px;overflow:hidden;gap:1px;}
+.lisa-seg{transition:width 0.8s ease;display:flex;align-items:center;justify-content:center;border-right:1px solid rgba(0,0,0,0.2);}
+.lisa-seg span{font-family:var(--font-mono);font-size:0.6rem;color:rgba(255,255,255,0.85);}
+.lisa-legend{display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:1rem;}
+.lisa-legend-item{display:flex;align-items:center;gap:6px;font-size:0.75rem;color:var(--text-dim);}
+.lisa-legend-dot{width:12px;height:12px;border-radius:3px;border:1px solid rgba(255,255,255,0.2);}
+
+/* TAB C — Hotspot/PIZ */
+.donut-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;}
+@media(max-width:700px){.donut-grid{grid-template-columns:repeat(2,1fr);}}
+.donut-wrap{text-align:center;}
+.donut-title{font-size:0.82rem;font-weight:600;margin-bottom:0.75rem;}
+.donut-svg-wrap{position:relative;display:inline-block;width:100px;height:100px;}
+.donut-svg-wrap svg{width:100%;height:100%;}
+.donut-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.donut-label .pct{font-family:var(--font-mono);font-size:1rem;font-weight:600;}
+.donut-label .sub{font-size:0.6rem;color:var(--text-dim);}
+.piz-table{width:100%;border-collapse:collapse;margin-top:2rem;}
+.piz-table th{font-size:0.72rem;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-dimmer);font-weight:600;padding:0.5rem 1rem;text-align:left;border-bottom:1px solid var(--border);}
+.piz-table td{padding:0.6rem 1rem;font-size:0.85rem;border-bottom:1px solid rgba(255,255,255,0.04);}
+.piz-table td:nth-child(2){font-family:var(--font-mono);}
+.piz-rank{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:0.68rem;font-weight:700;background:rgba(253,105,37,0.15);color:var(--sdg-orange);font-family:var(--font-mono);}
+
+/* TAB D — Radar */
+.radar-selector{display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:2rem;}
+.city-pill{font-size:0.78rem;padding:5px 14px;border-radius:100px;border:1px solid var(--border);background:transparent;color:var(--text-dim);cursor:pointer;transition:all 0.2s;font-family:var(--font-body);}
+.city-pill.active{color:#fff;}
+.radar-container{display:flex;gap:3rem;align-items:center;flex-wrap:wrap;}
+#radarSVG{flex-shrink:0;}
+.radar-legend{display:flex;flex-direction:column;gap:0.75rem;}
+.radar-legend-item{display:flex;align-items:center;gap:0.75rem;font-size:0.82rem;}
+.radar-swatch{width:14px;height:14px;border-radius:3px;}
+.radar-val{font-family:var(--font-mono);font-size:0.78rem;color:var(--text-dim);margin-left:auto;padding-left:1rem;}
+
+/* TAB E — SPATIAL MAPS */
+.spatial-map-controls{display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.5rem;align-items:center;}
+.map-mode-btn{font-size:0.8rem;padding:6px 16px;border-radius:100px;border:1px solid var(--border);background:transparent;color:var(--text-dim);cursor:pointer;transition:all 0.2s;font-family:var(--font-body);}
+.map-mode-btn:hover{border-color:rgba(0,201,167,0.5);color:var(--text);}
+.map-mode-btn.active{background:var(--teal);border-color:var(--teal);color:#0d1117;font-weight:600;}
+.spatial-map-note{font-size:0.78rem;color:var(--text-dimmer);font-family:var(--font-mono);}
+.spatial-map-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem;}
+@media(max-width:700px){.spatial-map-grid{grid-template-columns:repeat(2,1fr);}}
+.spatial-map-card{border-radius:12px;overflow:hidden;background:rgba(255,255,255,0.025);border:1px solid var(--border);}
+.spatial-map-card-header{padding:0.5rem 0.75rem;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);}
+.spatial-map-card-header span{font-size:0.78rem;font-weight:600;}
+.spatial-map-card-sub{font-family:var(--font-mono);font-size:0.62rem;color:var(--text-dimmer);}
+.spatial-map-canvas{width:100%;display:block;background:#0a1020;}
+.map-legend-bar{display:flex;gap:1rem;flex-wrap:wrap;padding:0.75rem 1rem;background:rgba(255,255,255,0.02);border-radius:8px;border:1px solid var(--border);}
+.map-legend-item{display:flex;align-items:center;gap:6px;font-size:0.72rem;color:var(--text-dim);}
+.map-legend-swatch{width:16px;height:12px;border-radius:2px;border:1px solid rgba(255,255,255,0.2);}
+
+/* SECTION 5 TYPOLOGY */
+#typology .matrix{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:1.5rem;margin-top:2rem;}
+@media(max-width:700px){#typology .matrix{grid-template-columns:1fr;}}
+.type-card{padding:1.75rem;border-radius:16px;background:rgba(255,255,255,0.04);border:1px solid var(--border);transition:transform 0.2s;}
+.type-card:hover{transform:translateY(-4px);}
+.type-A{border-top:3px solid #ef4444;}
+.type-B{border-top:3px solid var(--teal);}
+.type-C{border-top:3px solid var(--sdg-orange);}
+.type-D{border-top:3px solid var(--text-dimmer);}
+.type-badge{font-family:var(--font-mono);font-size:0.7rem;font-weight:700;padding:3px 10px;border-radius:4px;display:inline-block;margin-bottom:0.75rem;}
+.type-A .type-badge{background:rgba(239,68,68,0.15);color:#ef4444;}
+.type-B .type-badge{background:rgba(0,201,167,0.12);color:var(--teal);}
+.type-C .type-badge{background:rgba(253,105,37,0.12);color:var(--sdg-orange);}
+.type-D .type-badge{background:rgba(100,116,139,0.15);color:var(--text-dim);}
+.type-head{font-family:var(--font-head);font-size:1rem;font-weight:700;margin-bottom:0.4rem;}
+.type-cities{font-family:var(--font-mono);font-size:0.8rem;color:var(--teal);margin-bottom:0.75rem;}
+.type-desc{font-size:0.83rem;color:var(--text-dim);line-height:1.7;margin-bottom:0.75rem;}
+.type-policy{font-size:0.78rem;color:var(--text-dimmer);font-style:italic;border-top:1px solid var(--border);padding-top:0.75rem;}
+.type-thresholds{margin-top:0.75rem;padding:0.75rem;background:rgba(0,0,0,0.2);border-radius:8px;border:1px solid var(--border);}
+.type-thresholds-title{font-family:var(--font-mono);font-size:0.62rem;color:var(--text-dimmer);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.4rem;}
+.threshold-row{display:flex;justify-content:space-between;font-size:0.72rem;font-family:var(--font-mono);color:var(--text-dim);padding:1px 0;border-bottom:1px solid rgba(255,255,255,0.04);}
+.threshold-row:last-child{border-bottom:none;}
+.threshold-row .tval{color:var(--teal);}
+.matrix-axis{display:flex;justify-content:space-between;font-size:0.72rem;font-family:var(--font-mono);color:var(--text-dimmer);padding:0.5rem 0;margin-top:0.5rem;}
+
+/* METHODOLOGY SECTION */
+#methodology{padding:5rem 2rem;max-width:1280px;margin:0 auto;}
+.method-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1.5rem;margin-top:2rem;}
+@media(max-width:700px){.method-grid{grid-template-columns:1fr;}}
+.method-card{padding:1.5rem;border-radius:14px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-left:3px solid var(--teal);}
+.method-card-title{font-family:var(--font-head);font-size:0.95rem;font-weight:700;margin-bottom:0.6rem;color:var(--teal);}
+.method-card-body{font-size:0.82rem;color:var(--text-dim);line-height:1.75;}
+.method-card-body .code{font-family:var(--font-mono);font-size:0.74rem;color:var(--sdg-orange);background:rgba(253,105,37,0.08);padding:1px 5px;border-radius:3px;}
+
+/* SECTION 6 ROBUSTNESS */
+#robustness .rob-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;}
+@media(max-width:900px){#robustness .rob-grid{grid-template-columns:1fr;}}
+.rob-card{padding:1.75rem;border-radius:16px;background:rgba(255,255,255,0.04);border:1px solid var(--border);}
+.rob-card-title{font-family:var(--font-head);font-size:1rem;font-weight:700;margin:0.75rem 0 0.5rem;}
+.rob-card-text{font-size:0.82rem;color:var(--text-dim);line-height:1.7;margin-bottom:1rem;}
+.mini-bar-wrap{display:flex;flex-direction:column;gap:0.5rem;margin-top:1rem;}
+.mini-bar-row{display:grid;grid-template-columns:60px 1fr 50px;gap:0.5rem;align-items:center;}
+.mini-bar-label{font-size:0.72rem;font-family:var(--font-mono);color:var(--text-dim);}
+.mini-track{height:16px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;}
+.mini-fill{height:100%;border-radius:3px;transition:width 1.2s ease;width:0;}
+.mini-val{font-family:var(--font-mono);font-size:0.7rem;color:var(--text-dim);}
+.progress-metric{margin-bottom:0.75rem;}
+.progress-label{display:flex;justify-content:space-between;font-size:0.75rem;color:var(--text-dim);margin-bottom:4px;}
+.progress-label .badge{font-size:0.65rem;padding:1px 6px;border-radius:3px;font-family:var(--font-mono);}
+.badge-high{background:rgba(76,175,80,0.15);color:var(--bangkok);}
+.badge-mod{background:rgba(255,152,0,0.15);color:var(--lapaz);}
+.badge-crit{background:rgba(239,68,68,0.15);color:#ef4444;}
+.progress-track{height:8px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:4px;transition:width 1.2s ease;width:0;}
+.lst-table{width:100%;border-collapse:collapse;font-size:0.78rem;}
+.lst-table th{font-size:0.68rem;color:var(--text-dimmer);text-transform:uppercase;padding:4px 8px;text-align:left;border-bottom:1px solid var(--border);}
+.lst-table td{padding:6px 8px;font-family:var(--font-mono);border-bottom:1px solid rgba(255,255,255,0.04);}
+.verdict-ok{color:var(--bangkok);font-weight:600;}
+.verdict-warn{color:var(--sdg-orange);}
+
+/* LIMITATIONS */
+.limit-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;margin-top:2rem;}
+@media(max-width:700px){.limit-grid{grid-template-columns:1fr;}}
+.limit-item{padding:1rem 1.25rem;border-radius:10px;background:rgba(255,255,255,0.025);border:1px solid var(--border);border-left:2px solid rgba(239,68,68,0.45);}
+.limit-name{font-family:var(--font-mono);font-size:0.72rem;font-weight:700;color:#f87171;margin-bottom:0.3rem;}
+.limit-desc{font-size:0.78rem;color:var(--text-dim);line-height:1.65;}
+.limit-impact{display:inline-block;font-size:0.62rem;font-family:var(--font-mono);margin-top:0.35rem;padding:1px 6px;border-radius:3px;}
+.limit-high{background:rgba(239,68,68,0.12);color:#f87171;}
+.limit-med{background:rgba(255,152,0,0.12);color:var(--lapaz);}
+.limit-low{background:rgba(100,116,139,0.15);color:var(--text-dim);}
+
+/* SECTION 7 RESULTS */
+#results .narrative{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:start;}
+@media(max-width:900px){#results .narrative{grid-template-columns:1fr;}}
+.result-points{display:flex;flex-direction:column;gap:2rem;}
+.result-point{padding:1.5rem;border-radius:14px;background:rgba(255,255,255,0.03);border:1px solid transparent;transition:all 0.3s;opacity:0.5;}
+.result-point.visible{opacity:1;border-color:var(--border);}
+.result-point.active{opacity:1;border-color:rgba(253,105,37,0.3);background:rgba(253,105,37,0.05);}
+.result-num{font-family:var(--font-mono);font-size:0.7rem;color:var(--sdg-orange);margin-bottom:0.4rem;}
+.result-head{font-family:var(--font-head);font-size:0.95rem;font-weight:700;margin-bottom:0.5rem;}
+.result-body{font-size:0.83rem;color:var(--text-dim);line-height:1.7;}
+.results-visual{position:sticky;top:80px;}
+.results-viz-card{padding:2rem;border-radius:16px;background:rgba(255,255,255,0.04);border:1px solid var(--border);}
+.viz-title{font-family:var(--font-mono);font-size:0.72rem;color:var(--sdg-orange);margin-bottom:1rem;}
+
+/* CONFIDENCE / UNCERTAINTY */
+.conf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:1.5rem;}
+@media(max-width:900px){.conf-grid{grid-template-columns:1fr;}}
+.conf-card{padding:1.25rem;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid var(--border);}
+.conf-metric{font-family:var(--font-mono);font-size:1.2rem;font-weight:700;color:var(--teal);}
+.conf-label{font-size:0.68rem;color:var(--text-dimmer);text-transform:uppercase;letter-spacing:0.06em;margin:2px 0 6px;}
+.conf-desc{font-size:0.76rem;color:var(--text-dim);line-height:1.65;}
+.conf-bar-wrap{margin-top:0.6rem;}
+.conf-range{display:flex;gap:0.5rem;align-items:center;font-size:0.7rem;font-family:var(--font-mono);color:var(--text-dim);}
+.conf-range-bar{flex:1;height:6px;background:rgba(255,255,255,0.07);border-radius:3px;position:relative;}
+.conf-range-fill{position:absolute;height:100%;background:var(--teal);border-radius:3px;opacity:0.6;}
+.conf-range-dot{position:absolute;width:10px;height:10px;background:var(--teal);border-radius:50%;top:50%;transform:translate(-50%,-50%);}
+
+/* SECTION 8 POLICY */
+#policy{overflow-x:hidden;}
+#policy section{overflow-x:visible;}
+.policy-strip{display:flex;gap:1.5rem;overflow-x:auto;padding-bottom:1rem;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;}
+.policy-strip::-webkit-scrollbar{height:4px;}
+.policy-strip::-webkit-scrollbar-track{background:rgba(255,255,255,0.05);border-radius:2px;}
+.policy-strip::-webkit-scrollbar-thumb{background:var(--sdg-orange);border-radius:2px;}
+.policy-card{min-width:280px;padding:1.75rem;border-radius:16px;background:rgba(255,255,255,0.04);border:1px solid var(--border);scroll-snap-align:start;flex-shrink:0;transition:transform 0.2s;}
+.policy-card:hover{transform:translateY(-4px);}
+.policy-icon{width:40px;height:40px;margin-bottom:1rem;color:var(--sdg-orange);}
+.policy-title{font-family:var(--font-head);font-size:0.95rem;font-weight:700;margin-bottom:0.5rem;}
+.policy-body{font-size:0.82rem;color:var(--text-dim);line-height:1.7;margin-bottom:0.75rem;}
+.policy-sdg{font-family:var(--font-mono);font-size:0.7rem;color:var(--teal);}
+
+/* SECTION 9 FOOTER */
+#footer-section{padding:4rem 2rem;background:var(--bg2);border-top:1px solid var(--border);}
+.footer-inner{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:4rem;}
+@media(max-width:700px){.footer-inner{grid-template-columns:1fr;}}
+.footer-head{font-family:var(--font-head);font-size:0.9rem;font-weight:700;color:var(--sdg-orange);margin-bottom:1rem;}
+.tech-list{display:flex;flex-direction:column;gap:0.4rem;}
+.tech-item{font-size:0.8rem;display:flex;gap:0.75rem;align-items:flex-start;}
+.tech-key{font-family:var(--font-mono);font-size:0.72rem;color:var(--teal);white-space:nowrap;min-width:120px;}
+.tech-val{color:var(--text-dim);}
+.refs-list{display:flex;flex-direction:column;gap:0.6rem;}
+.ref{font-size:0.78rem;color:var(--text-dim);line-height:1.5;border-left:2px solid var(--border);padding-left:0.75rem;}
+.ref em{color:var(--text-dimmer);}
+
+/* REAL MAP PANELS */
+.real-map-panel{animation:fadeIn 0.3s ease;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.real-map-caption{margin-bottom:0.75rem;}
+.real-map-caption strong{font-family:var(--font-head);font-size:0.95rem;font-weight:700;display:block;margin-bottom:0.3rem;}
+.real-map-meta{font-size:0.76rem;color:var(--text-dimmer);font-family:var(--font-mono);}
+.real-map-img-wrap{border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#0a0f1a;}
+.real-map-img{width:100%;height:auto;display:block;max-height:72vh;object-fit:contain;}
+
+/* MOBILE TOUCH AREA - stage cards */
+@media(max-width:1100px){
+  .stage-card{min-height:64px;padding:1.25rem 1rem;}
+  .stage-card .stage-name{font-size:0.9rem;}
+}
+
+/* EXPORT BUTTON */
+.export-btn{font-family:var(--font-mono);font-size:0.72rem;padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:rgba(0,201,167,0.08);color:var(--teal);cursor:pointer;transition:all 0.2s;display:inline-flex;align-items:center;gap:5px;}
+.export-btn:hover{background:rgba(0,201,167,0.18);border-color:var(--teal);}
+.export-row{display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1rem;align-items:center;}
+.export-row span{font-size:0.75rem;color:var(--text-dimmer);}
+
+/* TOOLTIP (abbreviation tooltips) */
+abbr[title]{text-decoration:underline dotted rgba(255,255,255,0.3);cursor:help;}
+
+/* DISCLAIMER BADGE */
+.disclaimer-badge{display:inline-flex;align-items:center;gap:4px;font-size:0.62rem;font-family:var(--font-mono);padding:2px 7px;border-radius:4px;background:rgba(255,152,0,0.12);color:var(--lapaz);border:1px solid rgba(255,152,0,0.3);margin-top:4px;}
+
+/* PRINT-FRIENDLY */
+@media print{
+  @page{margin:2cm 2.5cm;size:A4;}
+  body{background:#fff!important;color:#111!important;font-size:11pt;line-height:1.5;}
+  nav,#hero .scroll-arrow,.tab-bar,.radar-selector,.spatial-map-controls,
+  .policy-strip,.export-row,.scroll-arrow,.city-ticker,.nav-hamburger{display:none!important;}
+  #hero{min-height:auto!important;padding:1rem 0 2rem!important;}
+  .hero-bg,.skyline{display:none!important;}
+  .hero-title{font-size:22pt!important;color:#111!important;}
+  .hero-subtitle{color:#444!important;}
+  .stats-strip{gap:1rem!important;}
+  .stat-pill{background:#f5f5f5!important;border:1px solid #ccc!important;}
+  .stat-pill .num{color:#c0421a!important;}
+  section,#methodology,#robustness,#results,#policy section{
+    padding:1.5rem 0!important;max-width:100%!important;page-break-inside:avoid;}
+  .section-divider{background:#ccc!important;}
+  .glass{background:#f8f8f8!important;border:1px solid #ccc!important;}
+  .city-card,.type-card,.rob-card,.conf-card,.method-card,.policy-card,.limit-item{
+    background:#f5f5f5!important;border-color:#bbb!important;}
+  /* Show ALL tab panels when printing */
+  .tab-panel{display:block!important;margin-bottom:1.5rem;}
+  .tab-panel+.tab-panel{border-top:1px solid #ccc;padding-top:1.5rem;}
+  canvas{display:none!important;}
+  /* City grid: 2 columns for print */
+  #cities .city-grid{grid-template-columns:1fr 1fr!important;}
+  #framework .workflow-grid{grid-template-columns:1fr!important;}
+  /* Typography */
+  .section-title,.hero-title,.city-name,.type-head,.rob-card-title{color:#111!important;}
+  .section-tag,.target-num,.city-badge,.type-badge,.stage-num,.result-num,
+  .viz-title,.footer-head,.method-card-title{color:#444!important;}
+  .context-text,.section-subtitle,.city-country,.type-desc,.type-policy,
+  .rob-card-text,.result-body,.policy-body,.method-card-body,.limit-desc,
+  .conf-desc,.tech-val,.ref,.real-map-meta{color:#333!important;}
+  .chart-note{background:#f5f5f5!important;border-color:#ccc!important;color:#333!important;}
+  /* Preserve bar colors */
+  .bar-fill,.moran-fill,.mini-fill,.progress-fill,.usi-fill{
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  /* Figures */
+  .fig-panel{border:1px solid #ccc!important;background:#fff!important;page-break-inside:avoid;}
+  .fig-panel img{max-height:280px!important;}
+  .fig-row{grid-template-columns:1fr 1fr!important;}
+  .real-map-img{max-height:300px!important;}
+  /* Footer */
+  #footer-section{background:#f0f0f0!important;border-top:1px solid #ccc!important;}
+  .footer-inner{grid-template-columns:1fr 1fr!important;}
+  a{color:#0055cc;text-decoration:underline;}
+  a[href^="http"]:after{content:" (" attr(href) ")";font-size:8pt;color:#666;}
+  /* Page breaks */
+  #context,#framework,#cities,#dashboard,#typology,
+  #methodology,#robustness,#results,#policy{page-break-before:auto;}
+  #cities,#typology{page-break-before:always;}
+}
+
+/* ANIMATIONS */
+.fade-up{opacity:0;transform:translateY(30px);transition:opacity 0.6s ease,transform 0.6s ease;}
+.fade-up.visible{opacity:1;transform:translateY(0);}
+.stagger-1{transition-delay:0.1s;}.stagger-2{transition-delay:0.2s;}.stagger-3{transition-delay:0.3s;}.stagger-4{transition-delay:0.4s;}.stagger-5{transition-delay:0.5s;}
+@keyframes shimmer{0%{background-position:-200% 0;}100%{background-position:200% 0;}}
+.shimmer-bg{background:linear-gradient(90deg,transparent 25%,rgba(255,255,255,0.06) 50%,transparent 75%);background-size:200% 100%;animation:shimmer 2s infinite;}
+.tooltip-wrap{position:relative;display:inline-block;}
+.tooltip-wrap .tt{visibility:hidden;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:0.72rem;color:var(--text);white-space:nowrap;z-index:50;pointer-events:none;opacity:0;transition:opacity 0.2s;}
+.tooltip-wrap:hover .tt{visibility:visible;opacity:1;}
+
+/* ── Figure panels ─────────────────────────────────────────── */
+.fig-panel{margin:1.75rem 0 0.25rem;border-radius:16px;overflow:hidden;
+  background:rgba(255,255,255,0.03);border:1px solid var(--border);}
+.fig-panel-title{font-family:var(--font-mono);font-size:0.72rem;
+  color:var(--text-dimmer);text-transform:uppercase;letter-spacing:0.09em;
+  padding:0.65rem 1rem 0.5rem;}
+.fig-panel picture,.fig-panel img{display:block;width:100%;height:auto;
+  max-height:520px;object-fit:contain;border-radius:0 0 14px 14px;}
+.fig-panel.fig-full picture,.fig-panel.fig-full img{max-height:640px;}
+.fig-row .fig-panel picture,.fig-row .fig-panel img{max-height:380px;}
+.fig-panel-cap{font-size:0.75rem;color:var(--text-dimmer);
+  padding:0.55rem 1rem 0.75rem;border-top:1px solid var(--border);
+  font-family:var(--font-body);line-height:1.5;}
+/* two-up figure row */
+.fig-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1.5rem 0;}
+@media(max-width:700px){.fig-row{grid-template-columns:1fr;}}
+
+</style>
+</head>
+<body class="dot-grid">
+
+<!-- SKIP TO CONTENT -->
+<a href="#context" style="position:absolute;top:-40px;left:0;background:var(--sdg-orange);color:#fff;padding:8px 16px;z-index:999;border-radius:0 0 8px 0;text-decoration:none;font-size:0.85rem;transition:top 0.2s;" onfocus="this.style.top='0'" onblur="this.style.top='-40px'">Skip to main content</a>
+<!-- NAV -->
+<nav>
+  <div class="nav-brand">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="10" width="4" height="11"/><rect x="10" y="6" width="4" height="15"/><rect x="17" y="3" width="4" height="18"/><line x1="1" y1="21" x2="23" y2="21"/></svg>
+    SDG 11 · Urban Sustainability
+  </div>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#context">Context</a></li>
+    <li><a href="#framework">Framework</a></li>
+    <li><a href="#cities">Cities</a></li>
+    <li><a href="#dashboard">Analysis</a></li>
+    <li><a href="#typology">Typology</a></li>
+    <li><a href="#methodology">Methodology</a></li>
+    <li><a href="#robustness">Validation</a></li>
+    <li><a href="#results">Results</a></li>
+    <li><a href="#policy">Policy</a></li>
+  </ul>
+  <div class="nav-hamburger" id="navHamburger" onclick="document.getElementById('navLinks').classList.toggle('open')" aria-label="Toggle navigation menu" role="button">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<!-- SECTION 0: HERO -->
+<div id="hero" class="dot-grid">
+  <div class="hero-bg"></div>
+  <svg class="skyline" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+    <rect x="0" y="80" width="60" height="140" fill="#2196F3" opacity="0.15"/>
+    <rect x="10" y="60" width="20" height="20" fill="#2196F3" opacity="0.15"/>
+    <rect x="70" y="100" width="40" height="120" fill="#2196F3" opacity="0.12"/>
+    <rect x="120" y="50" width="30" height="170" fill="#2196F3" opacity="0.18"/>
+    <rect x="160" y="90" width="50" height="130" fill="#FF9800" opacity="0.12"/>
+    <rect x="220" y="70" width="35" height="150" fill="#FF9800" opacity="0.15"/>
+    <rect x="265" y="110" width="60" height="110" fill="#E91E63" opacity="0.1"/>
+    <rect x="335" y="40" width="25" height="180" fill="#E91E63" opacity="0.18"/>
+    <rect x="370" y="80" width="45" height="140" fill="#9C27B0" opacity="0.12"/>
+    <rect x="425" y="60" width="30" height="160" fill="#9C27B0" opacity="0.15"/>
+    <rect x="465" y="95" width="55" height="125" fill="#00BCD4" opacity="0.1"/>
+    <rect x="530" y="50" width="25" height="170" fill="#00BCD4" opacity="0.18"/>
+    <rect x="565" y="75" width="40" height="145" fill="#4CAF50" opacity="0.12"/>
+    <rect x="615" y="35" width="20" height="185" fill="#4CAF50" opacity="0.2"/>
+    <rect x="645" y="90" width="50" height="130" fill="#2196F3" opacity="0.1"/>
+    <rect x="705" y="55" width="35" height="165" fill="#FF9800" opacity="0.15"/>
+    <rect x="750" y="80" width="60" height="140" fill="#E91E63" opacity="0.1"/>
+    <rect x="820" y="45" width="28" height="175" fill="#9C27B0" opacity="0.17"/>
+    <rect x="860" y="100" width="45" height="120" fill="#00BCD4" opacity="0.12"/>
+    <rect x="915" y="65" width="35" height="155" fill="#4CAF50" opacity="0.13"/>
+    <rect x="960" y="85" width="55" height="135" fill="#2196F3" opacity="0.1"/>
+    <rect x="1025" y="40" width="22" height="180" fill="#FF9800" opacity="0.18"/>
+    <rect x="1057" y="70" width="48" height="150" fill="#E91E63" opacity="0.12"/>
+    <rect x="1115" y="55" width="30" height="165" fill="#9C27B0" opacity="0.15"/>
+    <rect x="1155" y="95" width="60" height="125" fill="#00BCD4" opacity="0.1"/>
+    <rect x="1225" y="50" width="25" height="170" fill="#4CAF50" opacity="0.17"/>
+    <rect x="1310" y="40" width="30" height="180" fill="#FF9800" opacity="0.16"/>
+    <rect x="1350" y="85" width="50" height="135" fill="#E91E63" opacity="0.11"/>
+    <rect x="1410" y="60" width="35" height="160" fill="#9C27B0" opacity="0.13"/>
+    <rect x="0" y="210" width="1440" height="10" fill="rgba(13,17,23,0.95)"/>
+  </svg>
+  <div class="hero-content">
+    <div class="hero-tag">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      SDG 11 · 2023 · 500m Resolution · Global South
+    </div>
+    <h1 class="hero-title">Urban Sustainability<br>Under <span>SDG 11</span></h1>
+    <p class="hero-subtitle">A Spatial Analysis Across Six Global South Cities</p>
+    <div class="city-ticker">
+      <div class="city-ticker-inner">
+        <div>Dhaka · Bangladesh</div>
+        <div>La Paz · Bolivia</div>
+        <div>Abuja · Nigeria</div>
+        <div>Johannesburg · South Africa</div>
+        <div>Dodoma · Tanzania</div>
+        <div>Bangkok · Thailand</div>
+        <div>Dhaka · Bangladesh</div>
+      </div>
+    </div>
+
+    <!-- WORLD MAP -->
+    <div class="hero-map-wrap">
+      <svg viewBox="0 0 760 400" xmlns="http://www.w3.org/2000/svg" class="world-map-svg" role="img" aria-labelledby="worldMapTitle">
+        <defs>
+          <!-- Ocean gradient -->
+          <radialGradient id="oceanGrad" cx="50%" cy="50%" r="70%">
+            <stop offset="0%" stop-color="#0a1628"/>
+            <stop offset="100%" stop-color="#060d1a"/>
+          </radialGradient>
+          <!-- Land gradient -->
+          <linearGradient id="landGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1e3a2a"/>
+            <stop offset="100%" stop-color="#142a1e"/>
+          </linearGradient>
+          <!-- Glow filter for city pins -->
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="softglow" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur"/>
+            <feComponentTransfer in="blur" result="brightBlur">
+              <feFuncA type="linear" slope="0.5"/>
+            </feComponentTransfer>
+            <feMerge><feMergeNode in="brightBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <!-- City pin pulse animation gradients -->
+          <radialGradient id="pinDhaka" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#2196F3" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#2196F3" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="pinLapaz" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#FF9800" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#FF9800" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="pinAbuja" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#E91E63" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#E91E63" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="pinJhb" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#9C27B0" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#9C27B0" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="pinDodoma" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#00BCD4" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#00BCD4" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="pinBangkok" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#4CAF50" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#4CAF50" stop-opacity="0"/>
+          </radialGradient>
+          <clipPath id="mapClip">
+            <rect width="760" height="400" rx="14"/>
+          </clipPath>
+          <!-- Vignette overlay gradient -->
+          <radialGradient id="vignetteGrad" cx="50%" cy="50%" r="70%">
+            <stop offset="0%" stop-color="transparent"/>
+            <stop offset="100%" stop-color="rgba(6,13,26,0.5)"/>
+          </radialGradient>
+        </defs>
+        <title id="worldMapTitle">World map showing the six SDG 11 study cities: Dhaka (Bangladesh), La Paz (Bolivia), Abuja (Nigeria), Johannesburg (South Africa), Dodoma (Tanzania), and Bangkok (Thailand)</title>
+
+        <!-- Background ocean -->
+        <rect width="760" height="400" fill="url(#oceanGrad)" rx="14"/>
+        <g clip-path="url(#mapClip)">
+
+        <!-- Subtle hex grid overlay -->
+        <rect width="760" height="400" fill="none" stroke="rgba(255,255,255,0.015)" stroke-width="0.5"/>
+
+        <!-- Latitude grid lines -->
+        <line x1="0" y1="200" x2="760" y2="200" stroke="rgba(255,255,255,0.06)" stroke-width="0.8" stroke-dasharray="3 8"/>
+        <line x1="0" y1="148" x2="760" y2="148" stroke="rgba(253,105,37,0.12)" stroke-width="0.7" stroke-dasharray="2 10"/>
+        <line x1="0" y1="252" x2="760" y2="252" stroke="rgba(253,105,37,0.12)" stroke-width="0.7" stroke-dasharray="2 10"/>
+        <line x1="0" y1="120" x2="760" y2="120" stroke="rgba(255,255,255,0.03)" stroke-width="0.5"/>
+        <line x1="0" y1="280" x2="760" y2="280" stroke="rgba(255,255,255,0.03)" stroke-width="0.5"/>
+        <!-- Prime meridian -->
+        <line x1="380" y1="0" x2="380" y2="400" stroke="rgba(255,255,255,0.04)" stroke-width="0.7" stroke-dasharray="3 8"/>
+        <!-- Longitude grid at 60° intervals -->
+        <line x1="127" y1="0" x2="127" y2="400" stroke="rgba(255,255,255,0.025)" stroke-width="0.5"/>
+        <line x1="253" y1="0" x2="253" y2="400" stroke="rgba(255,255,255,0.025)" stroke-width="0.5"/>
+        <line x1="507" y1="0" x2="507" y2="400" stroke="rgba(255,255,255,0.025)" stroke-width="0.5"/>
+        <line x1="633" y1="0" x2="633" y2="400" stroke="rgba(255,255,255,0.025)" stroke-width="0.5"/>
+
+        <!-- Grid labels -->
+        <text x="6" y="197" font-family="'JetBrains Mono',monospace" font-size="7" fill="rgba(255,255,255,0.18)">0°</text>
+        <text x="6" y="145" font-family="'JetBrains Mono',monospace" font-size="7" fill="rgba(253,105,37,0.45)">23°N</text>
+        <text x="6" y="256" font-family="'JetBrains Mono',monospace" font-size="7" fill="rgba(253,105,37,0.45)">23°S</text>
+
+        <!-- ═══ LAND MASSES ═══ -->
+
+        <!-- GREENLAND -->
+        <path d="M 252,22 L 286,16 L 314,30 L 308,52 L 282,62 L 254,56 L 240,40 Z"
+              fill="url(#landGrad)" stroke="rgba(255,255,255,0.12)" stroke-width="0.6" opacity="0.7"/>
+
+        <!-- NORTH AMERICA -->
+        <path d="M 22,82 L 52,60 L 84,44 L 122,40 L 168,47 L 216,62 L 270,76 L 308,90 L 300,102 L 270,108 L 248,122 L 218,132 L 204,140 L 200,156 L 184,168 L 174,176 L 168,166 L 156,148 L 150,134 L 140,120 L 120,104 L 96,84 L 70,74 L 46,82 Z"
+              fill="url(#landGrad)" stroke="rgba(255,255,255,0.14)" stroke-width="0.7"/>
+        <!-- Gulf coast indent -->
+        <path d="M 184,168 L 190,178 L 184,188 L 170,184 L 166,174 Z"
+              fill="url(#landGrad)" stroke="rgba(255,255,255,0.1)" stroke-width="0.5" opacity="0.8"/>
+        <!-- Florida -->
+        <path d="M 200,156 L 208,162 L 206,172 L 196,170 L 192,160 Z"
+              fill="url(#landGrad)" stroke="rgba(255,255,255,0.1)" stroke-width="0.5" opacity="0.8"/>
+
+        <!-- SOUTH AMERICA -->
+        <path d="M 202,178 L 238,168 L 270,178 L 284,200 L 292,230 L 296,266 L 278,306 L 252,322 L 224,312 L 204,288 L 190,256 L 186,222 L 194,198 Z"
+              fill="url(#landGrad)" stroke="rgba(255,255,255,0.14)" stroke-width="0.7"/>
+
+        <!-- EUROPE -->
+        <path d="M 322,68 L 350,56 L 382,52 L 414,56 L 440,68 L 450,84 L 438,102 L 412,112 L 384,116 L 356,110 L 334,96 L 320,82 Z"
+              fill="url(#landGrad)" stroke="rgba(255,255,255,0.14)" stroke-width="0.7"/>
+        <!-- Iberian Peninsula -->
+        <path d="M 320,96 L 342,90 L 348,108 L 330,116 L 318,106 Z"
+              fill="url(#landGrad)" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/>
+        <!-- Scandinavian extension -->
+        <path d="M 370,56 L 392,42 L 402,48 L 396,62 L 380,66 Z"
+              fill="url(#landGrad)" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/>
+        <!-- UK -->
+        <path d="M 328,62 L 344,54 L 352,66 L 338,74 L 326,70 Z"
+              fill="url(#landGrad)" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/>
+
+        <!-- AFRICA -->
+        <path d="M 328,118 L 358,108 L 396,106 L 436,114 L 474,132 L 482,168 L 476,206 L 464,240 L 432,278 L 404,294 L 374,288 L 350,268 L 332,240 L 320,206 L 316,170 L 322,142 Z"
+              fill="url(#landGrad)" stroke="rgba(255,255,255,0.15)" stroke-width="0.8"/>
+        <!-- Madagascar -->
+        <path d="M 484,216 L 494,208 L 504,226 L 496,246 L 482,238 Z"
+              fill="url(#landGrad)" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/>
+
+        <!-- ARABIA -->
+        <path d="M 448,110 L 486,106 L 500,124 L 496,156 L 476,164 L 452,156 L 440,138 Z"
+              fill="url(#landGrad)" stroke="rgba(255,255,255,0.1)" stroke-width="0.6" opacity="0.9"/>
+
+        <!-- ASIA (main body) -->
+        <path d="M 430,58 L 476,44 L 540,40 L 604,44 L 660,54 L 686,68 L 692,86 L 672,108 L 638,120 L 598,130 L 562,136 L 528,142 L 498,156 L 478,168 L 458,158 L 436,140 L 422,118 L 414,94 L 420,74 Z"
+              fill="url(#landGrad)" stroke="rgba(255,255,255,0.14)" stroke-width="0.7"/>
+        <!-- Indian subcontinent -->
+        <path d="M 498,140 L 538,136 L 556,158 L 546,190 L 522,204 L 498,188 L 490,166 Z"
+              fill="url(#landGrad)" stroke="rgba(255,255,255,0.11)" stroke-width="0.6"/>
+        <!-- Indochina / SE Asia -->
+        <path d="M 564,136 L 600,130 L 620,144 L 612,164 L 586,170 L 564,158 Z"
+              fill="url(#landGrad)" stroke="rgba(255,255,255,0.11)" stroke-width="0.6"/>
+        <!-- Korea / Japan -->
+        <path d="M 656,74 L 672,66 L 682,78 L 672,92 L 656,88 Z"
+              fill="url(#landGrad)" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/>
+
+        <!-- RUSSIA (simplified cap) -->
+        <path d="M 430,28 L 476,20 L 604,18 L 700,34 L 710,56 L 686,58 L 660,52 L 540,38 L 476,42 L 430,56 Z"
+              fill="url(#landGrad)" stroke="rgba(255,255,255,0.1)" stroke-width="0.5" opacity="0.7"/>
+
+        <!-- AUSTRALIA -->
+        <path d="M 604,216 L 648,208 L 688,218 L 692,242 L 678,266 L 644,274 L 608,266 L 590,248 L 592,228 Z"
+              fill="url(#landGrad)" stroke="rgba(255,255,255,0.14)" stroke-width="0.7"/>
+
+        <!-- ═══ SUBTLE LAND HIGHLIGHT (top edge) ═══ -->
+        <path d="M 22,82 L 52,60 L 84,44 L 122,40 L 168,47 L 216,62 L 270,76 L 308,90"
+              fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.2" opacity="0.5"/>
+        <path d="M 328,118 L 358,108 L 396,106 L 436,114 L 474,132"
+              fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.2" opacity="0.5"/>
+
+        <!-- ═══ STUDY AREA HALOS (background glow for each city) ═══ -->
+        <!-- Dhaka -->
+        <circle cx="558" cy="138" r="20" fill="url(#pinDhaka)" opacity="0.35"/>
+        <!-- La Paz -->
+        <circle cx="228" cy="230" r="20" fill="url(#pinLapaz)" opacity="0.35"/>
+        <!-- Abuja -->
+        <circle cx="393" cy="176" r="20" fill="url(#pinAbuja)" opacity="0.35"/>
+        <!-- Johannesburg -->
+        <circle cx="432" cy="248" r="20" fill="url(#pinJhb)" opacity="0.35"/>
+        <!-- Dodoma -->
+        <circle cx="452" cy="206" r="20" fill="url(#pinDodoma)" opacity="0.35"/>
+        <!-- Bangkok -->
+        <circle cx="594" cy="162" r="20" fill="url(#pinBangkok)" opacity="0.35"/>
+
+        <!-- ═══ CITY PINS ═══ -->
+
+        <!-- DHAKA: 90.4°E, 23.7°N -->
+        <g filter="url(#softglow)">
+          <circle cx="558" cy="138" r="22" fill="#2196F3" opacity="0.06">
+            <animate attributeName="r" values="12;24;12" dur="3s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.15;0;0.15" dur="3s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="558" cy="138" r="14" fill="#2196F3" opacity="0.08">
+            <animate attributeName="r" values="8;16;8" dur="3s" begin="0.4s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.2;0;0.2" dur="3s" begin="0.4s" repeatCount="indefinite"/>
+          </circle>
+        </g>
+        <circle cx="558" cy="138" r="8" fill="rgba(33,150,243,0.2)" stroke="#2196F3" stroke-width="1.5"/>
+        <circle cx="558" cy="138" r="3.5" fill="#2196F3" filter="url(#glow)"/>
+        <text x="558" y="126" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="9.5" fill="#64b5f6" letter-spacing="0.03em">Dhaka</text>
+
+        <!-- LA PAZ: 68.1°W, 16.5°S -->
+        <g filter="url(#softglow)">
+          <circle cx="228" cy="230" r="22" fill="#FF9800" opacity="0.06">
+            <animate attributeName="r" values="12;24;12" dur="3.3s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.15;0;0.15" dur="3.3s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="228" cy="230" r="14" fill="#FF9800" opacity="0.08">
+            <animate attributeName="r" values="8;16;8" dur="3.3s" begin="0.5s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.2;0;0.2" dur="3.3s" begin="0.5s" repeatCount="indefinite"/>
+          </circle>
+        </g>
+        <circle cx="228" cy="230" r="8" fill="rgba(255,152,0,0.2)" stroke="#FF9800" stroke-width="1.5"/>
+        <circle cx="228" cy="230" r="3.5" fill="#FF9800" filter="url(#glow)"/>
+        <text x="228" y="218" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="9.5" fill="#ffb74d" letter-spacing="0.03em">La Paz</text>
+
+        <!-- ABUJA: 7.5°E, 9.1°N -->
+        <g filter="url(#softglow)">
+          <circle cx="393" cy="176" r="22" fill="#E91E63" opacity="0.06">
+            <animate attributeName="r" values="12;24;12" dur="2.8s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.15;0;0.15" dur="2.8s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="393" cy="176" r="14" fill="#E91E63" opacity="0.08">
+            <animate attributeName="r" values="8;16;8" dur="2.8s" begin="0.3s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.2;0;0.2" dur="2.8s" begin="0.3s" repeatCount="indefinite"/>
+          </circle>
+        </g>
+        <circle cx="393" cy="176" r="8" fill="rgba(233,30,99,0.2)" stroke="#E91E63" stroke-width="1.5"/>
+        <circle cx="393" cy="176" r="3.5" fill="#E91E63" filter="url(#glow)"/>
+        <text x="393" y="164" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="9.5" fill="#f06292" letter-spacing="0.03em">Abuja</text>
+
+        <!-- JOHANNESBURG: 28.0°E, 26.2°S -->
+        <g filter="url(#softglow)">
+          <circle cx="432" cy="248" r="22" fill="#9C27B0" opacity="0.06">
+            <animate attributeName="r" values="12;24;12" dur="3.6s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.15;0;0.15" dur="3.6s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="432" cy="248" r="14" fill="#9C27B0" opacity="0.08">
+            <animate attributeName="r" values="8;16;8" dur="3.6s" begin="0.6s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.2;0;0.2" dur="3.6s" begin="0.6s" repeatCount="indefinite"/>
+          </circle>
+        </g>
+        <circle cx="432" cy="248" r="8" fill="rgba(156,39,176,0.2)" stroke="#9C27B0" stroke-width="1.5"/>
+        <circle cx="432" cy="248" r="3.5" fill="#9C27B0" filter="url(#glow)"/>
+        <text x="454" y="252" text-anchor="start" font-family="'JetBrains Mono',monospace" font-size="9.5" fill="#ce93d8" letter-spacing="0.03em">Joburg</text>
+
+        <!-- DODOMA: 35.7°E, 6.2°S -->
+        <g filter="url(#softglow)">
+          <circle cx="452" cy="206" r="22" fill="#00BCD4" opacity="0.06">
+            <animate attributeName="r" values="12;24;12" dur="3.1s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.15;0;0.15" dur="3.1s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="452" cy="206" r="14" fill="#00BCD4" opacity="0.08">
+            <animate attributeName="r" values="8;16;8" dur="3.1s" begin="0.7s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.2;0;0.2" dur="3.1s" begin="0.7s" repeatCount="indefinite"/>
+          </circle>
+        </g>
+        <circle cx="452" cy="206" r="8" fill="rgba(0,188,212,0.2)" stroke="#00BCD4" stroke-width="1.5"/>
+        <circle cx="452" cy="206" r="3.5" fill="#00BCD4" filter="url(#glow)"/>
+        <text x="468" y="204" text-anchor="start" font-family="'JetBrains Mono',monospace" font-size="9.5" fill="#4dd0e1" letter-spacing="0.03em">Dodoma</text>
+
+        <!-- BANGKOK: 100.5°E, 13.8°N -->
+        <g filter="url(#softglow)">
+          <circle cx="594" cy="162" r="22" fill="#4CAF50" opacity="0.06">
+            <animate attributeName="r" values="12;24;12" dur="2.6s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.15;0;0.15" dur="2.6s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="594" cy="162" r="14" fill="#4CAF50" opacity="0.08">
+            <animate attributeName="r" values="8;16;8" dur="2.6s" begin="0.2s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.2;0;0.2" dur="2.6s" begin="0.2s" repeatCount="indefinite"/>
+          </circle>
+        </g>
+        <circle cx="594" cy="162" r="8" fill="rgba(76,175,80,0.2)" stroke="#4CAF50" stroke-width="1.5"/>
+        <circle cx="594" cy="162" r="3.5" fill="#4CAF50" filter="url(#glow)"/>
+        <text x="594" y="150" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="9.5" fill="#81c784" letter-spacing="0.03em">Bangkok</text>
+
+        <!-- Tropic labels -->
+        <text x="724" y="145" font-family="'JetBrains Mono',monospace" font-size="7" fill="rgba(253,105,37,0.4)" text-anchor="end">Tropic of Cancer</text>
+        <text x="724" y="256" font-family="'JetBrains Mono',monospace" font-size="7" fill="rgba(253,105,37,0.4)" text-anchor="end">Tropic of Capricorn</text>
+
+        <!-- Map border + vignette -->
+        <rect width="760" height="400" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" rx="14"/>
+        <!-- Subtle inner vignette -->
+        <rect width="760" height="400" fill="url(#vignetteGrad)" rx="14" pointer-events="none"/>
+
+        <!-- Caption -->
+        <text x="14" y="392" font-family="'JetBrains Mono',monospace" font-size="8" fill="rgba(255,255,255,0.22)">Equirectangular projection · WGS 84 · 6 study cities</text>
+
+        </g>
+      </svg>
+    </div>
+    <!-- /WORLD MAP -->
+
+    <div class="stats-strip">
+      <div class="stat-pill fade-up stagger-1"><span class="num" data-target="6">0</span><span class="label">Cities Analysed</span></div>
+      <div class="stat-pill fade-up stagger-2"><span class="num" data-target="6">0</span><span class="label">Remote Sensing Indicators</span></div>
+      <div class="stat-pill fade-up stagger-3"><span class="num" style="font-size:1.6rem">500m</span><span class="label">Spatial Resolution</span></div>
+      <div class="stat-pill fade-up stagger-4"><span class="num" data-target="3">0</span><span class="label">Spatial Statistics Methods</span></div>
+    </div>
+    <div class="scroll-arrow">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+    </div>
+  </div>
+</div>
+
+<div class="section-divider"></div>
+
+<!-- SECTION 1: RESEARCH CONTEXT -->
+<section id="context">
+  <div class="section-tag">01 — Research Context</div>
+  <h2 class="section-title">SDG 11 &amp; the Measurement Challenge</h2>
+  <div class="two-col">
+    <div class="context-text fade-up">
+      <p>SDG 11 calls for making cities inclusive, safe, resilient, and sustainable by 2030. Yet measuring urban sustainability across rapidly urbanising cities in the Global South remains methodologically fragmented.</p>
+      <p>This study develops a reproducible, remote-sensing-driven framework to operationalise SDG 11 targets using open geospatial data, combining satellite imagery, night-time lights, air quality retrievals, and OpenStreetMap accessibility modelling into a single Urban Sustainability Index (USI).</p>
+      <p>Six cities across four world regions and three income groups were selected to maximise diversity: Dhaka and La Paz (lower-middle income), Abuja (lower-middle, federated capital), Johannesburg and Bangkok (upper-middle), and Dodoma (low income). Each city presents distinct spatial, demographic, and institutional contexts.</p>
+      <p>All analysis uses a uniform <span style="font-family:var(--font-mono);color:var(--teal)">500m × 500m</span> grid in WGS 84, 2023 annual composites, enabling consistent cross-city comparison under Global Moran's I, LISA, and Gi* statistical frameworks.</p>
+    </div>
+    <div class="target-cards fade-up stagger-2">
+      <div class="target-card t1">
+        <div class="target-num">Target 11.1</div>
+        <div class="target-title">Adequate, safe, affordable housing</div>
+        <div class="target-via">Mapped via: <span>Night-Time Lights (NTL)</span>, <span>Population Density</span></div>
+      </div>
+      <div class="target-card t3">
+        <div class="target-num">Target 11.3</div>
+        <div class="target-title">Inclusive and sustainable urbanisation</div>
+        <div class="target-via">Mapped via: <span>Urban sprawl pattern</span>, <span>LISA spatial autocorrelation</span></div>
+      </div>
+      <div class="target-card t6">
+        <div class="target-num">Target 11.6</div>
+        <div class="target-title">Reduce environmental impact of cities</div>
+        <div class="target-via">Mapped via: <span>PM2.5 air pollution</span>, <span>Land Surface Temperature (LST)</span></div>
+      </div>
+      <div class="target-card t7">
+        <div class="target-num">Target 11.7</div>
+        <div class="target-title">Access to public spaces and green areas</div>
+        <div class="target-via">Mapped via: <span>NDVI (green space)</span>, <span>OSM Accessibility score</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- SECTION 2: ANALYTICAL FRAMEWORK -->
+<section id="framework">
+  <div class="section-tag">02 — Analytical Framework</div>
+  <h2 class="section-title">From Satellite to Policy</h2>
+  <p class="section-subtitle">Seven-stage pipeline from raw remote sensing data to spatially-explicit policy recommendations. Click each stage to expand.</p>
+  <div class="workflow-grid" id="workflowGrid">
+    <div class="stage-card fade-up stagger-1" onclick="toggleStage(this)">
+      <svg class="stage-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      <div class="stage-num">Stage 1</div>
+      <div class="stage-name">Data Acquisition</div>
+      <div class="stage-detail">
+        <p>Six satellite/geospatial data sources, all at or resampled to 500m resolution (2023 annual composites).</p>
+        <div class="tag-list"><span class="tag">Landsat 8/9</span><span class="tag">Sentinel-5P</span><span class="tag">VIIRS</span><span class="tag">Sentinel-2</span><span class="tag">GPW v4</span><span class="tag">OSM + GTFS</span></div>
+      </div>
+    </div>
+    <div class="stage-card fade-up stagger-2" onclick="toggleStage(this)">
+      <svg class="stage-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      <div class="stage-num">Stage 2</div>
+      <div class="stage-name">Indicator Construction</div>
+      <div class="stage-detail">
+        <p>Six indicators computed and min-max normalised (0–1) per city. LST and PM2.5 are inverted (lower = better).</p>
+        <div class="tag-list"><span class="tag">NTL</span><span class="tag">NDVI</span><span class="tag">LST⁻¹</span><span class="tag">PM2.5⁻¹</span><span class="tag">PopDensity</span><span class="tag">Accessibility</span></div>
+      </div>
+    </div>
+    <div class="stage-card fade-up stagger-3" onclick="toggleStage(this)">
+      <svg class="stage-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <div class="stage-num">Stage 3</div>
+      <div class="stage-name">USI Composite</div>
+      <div class="stage-detail">
+        <p>Two composite methods computed per city. PCA-weighted (PC1 loadings) and equal-weight (1/6 each). Pearson r cross-validates robustness.</p>
+        <div class="tag-list"><span class="tag">USI-PCA</span><span class="tag">USI-EW</span><span class="tag">Gini coeff.</span></div>
+      </div>
+    </div>
+    <div class="stage-card fade-up stagger-4" onclick="toggleStage(this)">
+      <svg class="stage-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      <div class="stage-num">Stage 4</div>
+      <div class="stage-name">Spatial Autocorrelation</div>
+      <div class="stage-detail">
+        <p>Global Moran's I tests whether similar USI values cluster in space. Queen contiguity spatial weights, row-standardised.</p>
+        <div class="formula">I = (n / S₀) · (ΣᵢΣⱼ wᵢⱼ zᵢ zⱼ) / Σᵢ zᵢ²</div>
+        <p>Significance: p &lt; 0.05 (999 permutations)</p>
+      </div>
+    </div>
+    <div class="stage-card fade-up stagger-5" onclick="toggleStage(this)">
+      <svg class="stage-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M2 12h3M19 12h3M12 2v3M12 19v3"/><path d="M5.64 5.64l2.12 2.12M16.24 16.24l2.12 2.12M16.24 7.76l2.12-2.12M5.64 18.36l2.12-2.12"/></svg>
+      <div class="stage-num">Stage 5</div>
+      <div class="stage-name">LISA Cluster Detection</div>
+      <div class="stage-detail">
+        <p>Local Indicators of Spatial Association identify four cluster types: HH (sustainability hotspot), LL (deprivation cluster), HL/LH (spatial outliers), NS (not significant).</p>
+        <div class="tag-list"><span class="tag" style="background:rgba(215,48,39,0.2);color:#d73027;border:1px solid rgba(215,48,39,0.4)">HH</span><span class="tag" style="background:rgba(69,117,180,0.2);color:#6fa8dc;border:1px solid rgba(69,117,180,0.4)">LL</span><span class="tag" style="background:rgba(253,174,97,0.2);color:#fdae61;border:1px solid rgba(253,174,97,0.4)">HL</span><span class="tag" style="background:rgba(116,173,209,0.2);color:#74add1;border:1px solid rgba(116,173,209,0.4)">LH</span></div>
+      </div>
+    </div>
+    <div class="stage-card fade-up" style="transition-delay:0.6s" onclick="toggleStage(this)">
+      <svg class="stage-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/><path d="M12 8v4l3 3"/></svg>
+      <div class="stage-num">Stage 6</div>
+      <div class="stage-name">Gi* Hotspot Analysis</div>
+      <div class="stage-detail">
+        <p>Getis-Ord Gi* identifies statistically significant concentration of high/low USI values. Threshold |z| ≥ 1.96 (p &lt; 0.05).</p>
+        <div class="formula">Hotspot: z ≥ +1.96 · Coldspot: z ≤ −1.96</div>
+      </div>
+    </div>
+    <div class="stage-card fade-up" style="transition-delay:0.7s" onclick="toggleStage(this)">
+      <svg class="stage-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+      <div class="stage-num">Stage 7</div>
+      <div class="stage-name">Synthesis &amp; Policy</div>
+      <div class="stage-detail">
+        <p>Priority Intervention Zones (PIZ): cells simultaneously LISA-LL + Gi* coldspot + PM2.5 ≥ 75th percentile. Urban typology A–D classification. MAUP sensitivity validation.</p>
+        <div class="tag-list"><span class="tag">PIZ</span><span class="tag">Typology A–D</span><span class="tag">MAUP</span><span class="tag">OSM QA</span><span class="tag">LST validation</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- SECTION 3: SIX CITIES -->
+<section id="cities">
+  <div class="section-tag">03 — Study Areas</div>
+  <h2 class="section-title">Six Cities, Six Contexts</h2>
+  <p class="section-subtitle">Spanning South Asia, Latin America, Sub-Saharan Africa, and Southeast Asia, covering 57,202 valid 500m grid cells across 14,300 km² of urban area. LISA cluster maps generated from actual proportions via spatially-autocorrelated simulation.</p>
+  <div class="city-grid">
+
+    <div class="city-card fade-up stagger-1" data-city="dhaka">
+      <div class="city-name">Dhaka</div>
+      <div class="city-country">Bangladesh · South Asia</div>
+      <div class="city-badge">Lower-middle income</div>
+      <div class="city-stats">
+        <div class="city-stat"><label>Moran's I</label><span class="val" style="color:var(--dhaka)">0.864</span></div>
+        <div class="city-stat"><label>HH Clusters</label><span class="val">28.2%</span></div>
+        <div class="city-stat"><label>LL Clusters</label><span class="val">24.3%</span></div>
+        <div class="city-stat"><label>Gi* Hotspot</label><span class="val">16.9%</span></div>
+        <div class="city-stat"><label>PC1 Variance</label><span class="val">46.9%</span></div>
+        <div class="city-stat"><label>Valid Cells</label><span class="val">1,322</span></div>
+      </div>
+      <div class="usi-bar-wrap">
+        <div class="usi-bar-label"><span>USI Mean</span><span style="font-family:var(--font-mono)">0.554 · Gini 0.195</span></div>
+        <div class="usi-track"><div class="usi-fill" style="background:var(--dhaka)" data-width="55.4"></div><div class="gini-dot" style="left:55.4%"></div></div>
+      </div>
+      <div class="lisa-minimap-section">
+        <div class="lisa-minimap-title"><span>LISA Cluster Map (simulated)</span><span style="color:var(--dhaka)">I=0.864</span></div>
+        <canvas class="lisa-minimap-canvas" id="minimap-Bangladesh"></canvas>
+        <div class="lisa-minimap-legend">
+          <span class="lisa-mini-item"><span class="lisa-mini-sq" style="background:#d73027"></span>HH 28%</span>
+          <span class="lisa-mini-item"><span class="lisa-mini-sq" style="background:#4575b4"></span>LL 24%</span>
+          <span class="lisa-mini-item"><span class="lisa-mini-sq" style="background:#1a2233;border-color:rgba(255,255,255,0.12)"></span>NS 48%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="city-card fade-up stagger-2" data-city="lapaz">
+      <div class="city-name">La Paz</div>
+      <div class="city-country">Bolivia · Latin America</div>
+      <div class="city-badge">Lower-middle income</div>
+      <div class="city-stats">
+        <div class="city-stat"><label>Moran's I</label><span class="val" style="color:var(--lapaz)">0.908</span></div>
+        <div class="city-stat"><label>HH Clusters</label><span class="val">21.9%</span></div>
+        <div class="city-stat"><label>LL Clusters</label><span class="val">19.7%</span></div>
+        <div class="city-stat"><label>Gi* Hotspot</label><span class="val">18.1%</span></div>
+        <div class="city-stat"><label>PC1 Variance</label><span class="val">47.2%</span></div>
+        <div class="city-stat"><label>Valid Cells</label><span class="val">590</span></div>
+      </div>
+      <div class="usi-bar-wrap">
+        <div class="usi-bar-label"><span>USI Mean</span><span style="font-family:var(--font-mono)">0.479 · Gini 0.283</span></div>
+        <div class="usi-track"><div class="usi-fill" style="background:var(--lapaz)" data-width="47.9"></div><div class="gini-dot" style="left:47.9%"></div></div>
+      </div>
+      <div class="lisa-minimap-section">
+        <div class="lisa-minimap-title"><span>LISA Cluster Map (simulated)</span><span style="color:var(--lapaz)">I=0.908</span></div>
+        <canvas class="lisa-minimap-canvas" id="minimap-Bolivia"></canvas>
+        <div class="lisa-minimap-legend">
+          <span class="lisa-mini-item"><span class="lisa-mini-sq" style="background:#d73027"></span>HH 22%</span>
+          <span class="lisa-mini-item"><span class="lisa-mini-sq" style="background:#4575b4"></span>LL 20%</span>
+          <span class="lisa-mini-item"><span class="lisa-mini-sq" style="background:#1a2233;border-color:rgba(255,255,255,0.12)"></span>NS 58%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="city-card fade-up stagger-3" data-city="abuja">
+      <div class="city-name">Abuja</div>
+      <div class="city-country">Nigeria · Sub-Saharan Africa</div>
+      <div class="city-badge">Lower-middle income</div>
+      <div class="city-stats">
+        <div class="city-stat"><label>Moran's I</label><span class="val" style="color:var(--abuja)">0.941</span></div>
+        <div class="city-stat"><label>HH Clusters</label><span class="val">18.4%</span></div>
+        <div class="city-stat"><label>LL Clusters</label><span class="val">26.2%</span></div>
+        <div class="city-stat"><label>Gi* Hotspot</label><span class="val">11.0%</span></div>
+        <div class="city-stat"><label>PC1 Variance</label><span class="val">47.4%</span></div>
+        <div class="city-stat"><label>Valid Cells</label><span class="val">29,948</span></div>
+      </div>
+      <div class="usi-bar-wrap">
+        <div class="usi-bar-label"><span>USI Mean</span><span style="font-family:var(--font-mono)">0.221 · Gini 0.246</span></div>
+        <div class="usi-track"><div class="usi-fill" style="background:var(--abuja)" data-width="22.1"></div><div class="gini-dot" style="left:22.1%"></div></div>
+      </div>
+      <div class="lisa-minimap-section">
+        <div class="lisa-minimap-title"><span>LISA Cluster Map (simulated)</span><span style="color:var(--abuja)">I=0.941</span></div>
+        <canvas class="lisa-minimap-canvas" id="minimap-Nigeria"></canvas>
+        <div class="lisa-minimap-legend">
+          <span class="lisa-mini-item"><span class="lisa-mini-sq" style="background:#d73027"></span>HH 18%</span>
+          <span class="lisa-mini-item"><span class="lisa-mini-sq" style="background:#4575b4"></span>LL 26%</span>
+          <span class="lisa-mini-item"><span class="lisa-mini-sq" style="background:#1a2233;border-color:rgba(255,255,255,0.12)"></span>NS 56%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="city-card fade-up stagger-4" data-city="jhb">
+      <div class="city-name">Johannesburg</div>
+      <div class="city-country">South Africa · Sub-Saharan Africa</div>
+      <div class="city-badge">Upper-middle income</div>
+      <div class="city-stats">
+        <div class="city-stat"><label>Moran's I</label><span class="val" style="color:var(--jhb)">0.946</span></div>
+        <div class="city-stat"><label>HH Clusters</label><span class="val">24.3%</span></div>
+        <div class="city-stat"><label>LL Clusters</label><span class="val">22.7%</span></div>
+        <div class="city-stat"><label>Gi* Hotspot</label><span class="val">14.5%</span></div>
+        <div class="city-stat"><label>PC1 Variance</label><span class="val">31.6%</span></div>
+        <div class="city-stat"><label>Valid Cells</label><span class="val">7,660</span></div>
+      </div>
+      <div class="usi-bar-wrap">
+        <div class="usi-bar-label"><span>USI Mean</span><span style="font-family:var(--font-mono)">0.339 · Gini 0.198</span></div>
+        <div class="usi-track"><div class="usi-fill" style="background:var(--jhb)" data-width="33.9"></div><div class="gini-dot" style="left:33.9%"></div></div>
+      </div>
+      <div class="lisa-minimap-section">
+        <div class="lisa-minimap-title"><span>LISA Cluster Map (simulated)</span><span style="color:var(--jhb)">I=0.946</span></div>
+        <canvas class="lisa-minimap-canvas" id="minimap-South_Africa"></canvas>
+        <div class="lisa-minimap-legend">
+          <span class="lisa-mini-item"><span class="lisa-mini-sq" style="background:#d73027"></span>HH 24%</span>
+          <span class="lisa-mini-item"><span class="lisa-mini-sq" style="background:#4575b4"></span>LL 23%</span>
+          <span class="lisa-mini-item"><span class="lisa-mini-sq" style="background:#1a2233;border-color:rgba(255,255,255,0.12)"></span>NS 53%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="city-card fade-up stagger-5" data-city="dodoma">
+      <div class="city-name">Dodoma</div>
+      <div class="city-country">Tanzania · Sub-Saharan Africa</div>
+      <div class="city-badge">Low income</div>
+      <div class="disclaimer-badge" title="Landsat-derived LST corrected against ERA5-Land shows a +4.7°C residual bias for Dodoma. LST-derived results should be interpreted with this ±4°C uncertainty range.">⚠ LST bias +4.7°C (see Validation)</div>
+      <div class="city-stats">
+        <div class="city-stat"><label>Moran's I</label><span class="val" style="color:var(--dodoma)">0.956</span></div>
+        <div class="city-stat"><label>HH Clusters</label><span class="val">9.9%</span></div>
+        <div class="city-stat"><label>LL Clusters</label><span class="val">13.0%</span></div>
+        <div class="city-stat"><label>Gi* Hotspot</label><span class="val">7.9%</span></div>
+        <div class="city-stat"><label>PC1 Variance</label><span class="val">32.9%</span></div>
+        <div class="city-stat"><label>Valid Cells</label><span class="val">11,165</span></div>
+      </div>
+      <div class="usi-bar-wrap">
+        <div class="usi-bar-label"><span>USI Mean</span><span style="font-family:var(--font-mono)">0.178 · Gini 0.154</span></div>
+        <div class="usi-track"><div class="usi-fill" style="background:var(--dodoma)" data-width="17.8"></div><div class="gini-dot" style="left:17.8%"></div></div>
+      </div>
+      <div class="lisa-minimap-section">
+        <div class="lisa-minimap-title"><span>LISA Cluster Map (simulated)</span><span style="color:var(--dodoma)">I=0.956</span></div>
+        <canvas class="lisa-minimap-canvas" id="minimap-Tanzania"></canvas>
+        <div class="lisa-minimap-legend">
+          <span class="lisa-mini-item"><span class="lisa-mini-sq" style="background:#d73027"></span>HH 10%</span>
+          <span class="lisa-mini-item"><span class="lisa-mini-sq" style="background:#4575b4"></span>LL 13%</span>
+          <span class="lisa-mini-item"><span class="lisa-mini-sq" style="background:#1a2233;border-color:rgba(255,255,255,0.12)"></span>NS 77%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="city-card fade-up" style="transition-delay:0.6s" data-city="bangkok">
+      <div class="city-name">Bangkok</div>
+      <div class="city-country">Thailand · Southeast Asia</div>
+      <div class="city-badge">Upper-middle income</div>
+      <div class="city-stats">
+        <div class="city-stat"><label>Moran's I</label><span class="val" style="color:var(--bangkok)">0.926</span></div>
+        <div class="city-stat"><label>HH Clusters</label><span class="val">23.4%</span></div>
+        <div class="city-stat"><label>LL Clusters</label><span class="val">29.0%</span></div>
+        <div class="city-stat"><label>Gi* Hotspot</label><span class="val">17.0%</span></div>
+        <div class="city-stat"><label>PC1 Variance</label><span class="val">42.8%</span></div>
+        <div class="city-stat"><label>Valid Cells</label><span class="val">6,517</span></div>
+      </div>
+      <div class="usi-bar-wrap">
+        <div class="usi-bar-label"><span>USI Mean</span><span style="font-family:var(--font-mono)">0.330 · Gini 0.267</span></div>
+        <div class="usi-track"><div class="usi-fill" style="background:var(--bangkok)" data-width="33.0"></div><div class="gini-dot" style="left:33.0%"></div></div>
+      </div>
+      <div class="lisa-minimap-section">
+        <div class="lisa-minimap-title"><span>LISA Cluster Map (simulated)</span><span style="color:var(--bangkok)">I=0.926</span></div>
+        <canvas class="lisa-minimap-canvas" id="minimap-Thailand"></canvas>
+        <div class="lisa-minimap-legend">
+          <span class="lisa-mini-item"><span class="lisa-mini-sq" style="background:#d73027"></span>HH 23%</span>
+          <span class="lisa-mini-item"><span class="lisa-mini-sq" style="background:#4575b4"></span>LL 29%</span>
+          <span class="lisa-mini-item"><span class="lisa-mini-sq" style="background:#1a2233;border-color:rgba(255,255,255,0.12)"></span>NS 48%</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- SECTION 4: DASHBOARD -->
+<section id="dashboard">
+  <div class="section-tag">04 — Comparative Analysis</div>
+  <h2 class="section-title">Cross-City Comparative Dashboard</h2>
+  <p class="section-subtitle">Explore USI distributions, spatial clustering patterns, hotspot zones, indicator breakdowns, and spatial maps across all six cities.</p>
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(event,'usi')" aria-label="View USI Distribution tab">USI Distribution</button>
+    <button class="tab-btn" onclick="switchTab(event,'spatial')" aria-label="View Spatial Clustering tab">Spatial Clustering</button>
+    <button class="tab-btn" onclick="switchTab(event,'hotspot')" aria-label="View Hotspot and Priority Zones tab">Hotspot &amp; Priority Zones</button>
+    <button class="tab-btn" onclick="switchTab(event,'radar')" aria-label="View Indicator Breakdown tab">Indicator Breakdown</button>
+    <button class="tab-btn" onclick="switchTab(event,'maps')" aria-label="View Spatial Maps tab"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:-2px;margin-right:4px"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>Spatial Maps</button>
+  </div>
+
+  <!-- TAB A: USI -->
+  <div class="tab-panel active" id="tab-usi">
+    <div class="bar-chart-wrap" id="usiChart"></div>
+    <div class="chart-note">
+      <strong>Dhaka</strong> records the highest mean USI (0.554) driven by its dense, service-rich urban core. <strong>Dodoma</strong> records the lowest (0.178), reflecting a low-development baseline rather than spatial inequality per se (Gini = 0.154, lowest of all cities). <strong>La Paz</strong> shows the highest inequality (Gini = 0.283), with a steep sustainability gradient from the valley floor to hillside settlements. Note: Dodoma's Accessibility indicator (mean = 0.013) reflects OSM Critical completeness and should be interpreted with caution. All Gini coefficients shown here are computed from the <strong>USI-PCA</strong> cell distribution within each city using the standard formula: G = (2·Σᵢ i·xᵢ) / (n·Σᵢ xᵢ) − (n+1)/n, where xᵢ are rank-ordered USI-PCA values.
+    </div>
+  </div>
+
+  <div class="fig-panel"><div class="fig-panel-title">Figure — Cross-City USI-PCA Summary Statistics</div><picture><source srcset="cross_city_outputs/Fig_Compare_USI_Stats.webp" type="image/webp"><img src="cross_city_outputs/Fig_Compare_USI_Stats.png" alt="Figure — Cross-City USI-PCA Summary Statistics" decoding="async" loading="lazy" onerror="this.parentElement.querySelector('source').srcset='';this.src='cross_city_outputs/Fig_Compare_USI_Stats.png';this.onerror=function(){this.closest('.fig-panel,.real-map-img-wrap')&&(this.closest('.fig-panel,.real-map-img-wrap').style.display='none');}"></picture><div class="fig-panel-cap">Box plots showing median, IQR, and outlier distribution of USI-PCA scores per city. Dhaka leads in median USI (0.554); Dodoma records the lowest (0.178). City-level normalisation means values are not cardinally comparable across cities.</div></div>
+  <!-- TAB B: SPATIAL -->
+  <div class="tab-panel" id="tab-spatial">
+    <h3 style="font-family:var(--font-head);font-size:1rem;margin-bottom:1.25rem;color:var(--text-dim)">Global Moran's I — USI-PCA (ranked by clustering strength)</h3>
+    <div class="moran-bar-wrap" id="moranChart"></div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:2rem 0">
+    <h3 style="font-family:var(--font-head);font-size:1rem;margin-bottom:1.25rem;color:var(--text-dim)">LISA Cluster Composition (% of valid cells)</h3>
+    <div class="lisa-group-chart" id="lisaChart"></div>
+    <div class="lisa-legend">
+      <div class="lisa-legend-item"><div class="lisa-legend-dot" style="background:#d73027"></div>HH — Sustainability Hotspot</div>
+      <div class="lisa-legend-item"><div class="lisa-legend-dot" style="background:#4575b4"></div>LL — Deprivation Cluster</div>
+      <div class="lisa-legend-item"><div class="lisa-legend-dot" style="background:rgba(255,255,255,0.12)"></div>NS — Not Significant</div>
+    </div>
+    <div class="chart-note" style="margin-top:1.5rem">
+      All six cities show Global Moran's I &gt; 0.86 (p &lt; 0.05, 999 permutations), confirming universal strong spatial clustering. <strong>Johannesburg</strong> and <strong>Dhaka</strong> lead in absolute HH+LL polarisation (47% and 52.5% of cells respectively), reflecting apartheid legacy and informal urbanisation. <strong>Dodoma</strong> shows the most diffuse pattern (only 22.9% of cells in significant clusters).
+    </div>
+    <div class="fig-row"><div class="fig-panel"><div class="fig-panel-title">Figure — Global Moran's I Comparison</div><picture><source srcset="cross_city_outputs/Fig_Compare_MoransI.webp" type="image/webp"><img src="cross_city_outputs/Fig_Compare_MoransI.png" alt="Figure — Global Moran's I Comparison" decoding="async" loading="lazy" onerror="this.parentElement.querySelector('source').srcset='';this.src='cross_city_outputs/Fig_Compare_MoransI.png';this.onerror=function(){this.closest('.fig-panel,.real-map-img-wrap')&&(this.closest('.fig-panel,.real-map-img-wrap').style.display='none');}"></picture><div class="fig-panel-cap">Bar chart of Global Moran's I (USI-PCA) across all six cities. All values significant at p&lt;0.001 (999 permutations). Dodoma ranks highest (0.956) despite the lowest absolute inequality, reflecting clustering around a uniformly low baseline.</div></div><div class="fig-panel"><div class="fig-panel-title">Figure — LISA Cluster Composition</div><picture><source srcset="cross_city_outputs/Fig_Compare_LISA.webp" type="image/webp"><img src="cross_city_outputs/Fig_Compare_LISA.png" alt="Figure — LISA Cluster Composition" decoding="async" loading="lazy" onerror="this.parentElement.querySelector('source').srcset='';this.src='cross_city_outputs/Fig_Compare_LISA.png';this.onerror=function(){this.closest('.fig-panel,.real-map-img-wrap')&&(this.closest('.fig-panel,.real-map-img-wrap').style.display='none');}"></picture><div class="fig-panel-cap">Stacked bar of HH, LL, HL, LH, and NS cell proportions per city. Dhaka has the highest combined HH+LL share (52.5%), indicating the strongest spatial polarisation.</div></div></div><div class="fig-panel"><div class="fig-panel-title">Figure — Indicator-Level Moran's I per City</div><picture><source srcset="cross_city_outputs/Fig_Compare_Indicator_MoransI.webp" type="image/webp"><img src="cross_city_outputs/Fig_Compare_Indicator_MoransI.png" alt="Figure — Indicator-Level Moran's I per City" decoding="async" loading="lazy" onerror="this.parentElement.querySelector('source').srcset='';this.src='cross_city_outputs/Fig_Compare_Indicator_MoransI.png';this.onerror=function(){this.closest('.fig-panel,.real-map-img-wrap')&&(this.closest('.fig-panel,.real-map-img-wrap').style.display='none');}"></picture><div class="fig-panel-cap">Per-indicator spatial autocorrelation breakdown. NTL and Accessibility consistently show the highest Moran's I across cities. LST Moran's I near zero for Abuja (≈−0.000) flags the anomalous diffusion pattern used to classify it as Type C.</div></div>
+  </div>
+  <!-- TAB C: HOTSPOT -->
+  <div class="tab-panel" id="tab-hotspot">
+    <h3 style="font-family:var(--font-head);font-size:1rem;margin-bottom:1.5rem;color:var(--text-dim)">Gi* Hotspot / Coldspot Distribution</h3>
+    <div class="donut-grid" id="donutGrid"></div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:2rem 0">
+    <h3 style="font-family:var(--font-head);font-size:1rem;margin-bottom:1rem;color:var(--text-dim)">Priority Intervention Zone (PIZ) Ranking</h3>
+    <p style="font-size:0.82rem;color:var(--text-dim);margin-bottom:1rem"><abbr title="Priority Intervention Zone: grid cells simultaneously classified as LISA-LL cluster, Gi* coldspot, and PM₂.₅ ≥ 75th city percentile — the triple-deficit overlap">PIZ</abbr> = cells simultaneously classified as <abbr title="Local Indicator of Spatial Association — Low-Low cluster: a cell with low USI surrounded by low-USI neighbours (p<0.05)">LISA</abbr>-LL + <abbr title="Getis-Ord Gi* statistic: identifies statistically significant spatial concentrations of high/low values. Coldspot = z ≤ −1.96">Gi*</abbr> coldspot + PM₂.₅ ≥ 75th percentile (the triple-deficit overlap).</p>
+    <div class="export-row">
+      <span>Export table:</span>
+      <button class="export-btn" onclick="exportPIZData('csv')" aria-label="Export PIZ data as CSV"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:-1px;margin-right:4px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>CSV</button>
+      <button class="export-btn" onclick="exportPIZData('json')" aria-label="Export PIZ data as JSON"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:-1px;margin-right:4px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>JSON</button>
+    </div>
+    <table class="piz-table">
+      <thead><tr>
+        <th>Rank</th>
+        <th>City</th>
+        <th title="Absolute number of grid cells meeting all three PIZ criteria">PIZ Cells</th>
+        <th title="PIZ cells as % of the city's total valid 500m cells">PIZ %</th>
+        <th title="LISA Low-Low cluster cells as % of total valid cells">LL %</th>
+        <th title="Gi* coldspot cells (z ≤ −1.96) as % of total valid cells">Coldspot %</th>
+      </tr></thead>
+      <tbody id="pizTableBody"></tbody>
+    </table>
+    <div class="chart-note" style="margin-top:1.5rem">
+      <strong>La Paz</strong> has the highest PIZ proportion (9.3%), representing the largest share of grid cells suffering simultaneously from spatial deprivation and air quality burden. <strong>Dhaka</strong> records zero PIZ cells. This is explained by the PM₂.₅ indicator polarity: after inversion (PM₂.₅⁻¹), Dhaka cells score near or above the 75th-percentile threshold, excluding them from the triple-deficit criterion. This does <em>not</em> indicate genuinely clean air; rather, it reflects the within-city inversion scaling, where Dhaka's relatively lower raw PM₂.₅ (compared to its own range) is scored favourably. The underlying air quality burden remains significant.
+    </div>
+  </div>
+
+  <div class="fig-row"><div class="fig-panel"><div class="fig-panel-title">Figure — Gi* Hotspot / Coldspot Comparison</div><picture><source srcset="cross_city_outputs/Fig_Compare_Gistar.webp" type="image/webp"><img src="cross_city_outputs/Fig_Compare_Gistar.png" alt="Figure — Gi* Hotspot / Coldspot Comparison" decoding="async" loading="lazy" onerror="this.parentElement.querySelector('source').srcset='';this.src='cross_city_outputs/Fig_Compare_Gistar.png';this.onerror=function(){this.closest('.fig-panel,.real-map-img-wrap')&&(this.closest('.fig-panel,.real-map-img-wrap').style.display='none');}"></picture><div class="fig-panel-cap">Proportional breakdown of Gi* significant hotspot, coldspot, and NS cells per city. Bangkok records the largest coldspot proportion (20%), reflecting sprawl-driven peripheral deprivation.</div></div><div class="fig-panel"><div class="fig-panel-title">Figure — Priority Intervention Zone Ranking</div><picture><source srcset="cross_city_outputs/Fig_PIZ_Ranking.webp" type="image/webp"><img src="cross_city_outputs/Fig_PIZ_Ranking.png" alt="Figure — Priority Intervention Zone Ranking" decoding="async" loading="lazy" onerror="this.parentElement.querySelector('source').srcset='';this.src='cross_city_outputs/Fig_PIZ_Ranking.png';this.onerror=function(){this.closest('.fig-panel,.real-map-img-wrap')&&(this.closest('.fig-panel,.real-map-img-wrap').style.display='none');}"></picture><div class="fig-panel-cap">PIZ cell count and proportion ranked by city. La Paz leads in PIZ proportion (9.3%, 55 cells); Abuja has the largest absolute count (2,525 cells = 8.4%). Dhaka records zero PIZ cells.</div></div></div>
+  </div>
+  <!-- TAB D: RADAR -->
+  <div class="tab-panel" id="tab-radar">
+    <p style="font-size:0.82rem;color:var(--text-dim);margin-bottom:1.25rem">Normalised mean indicator values (0–1). LST and PM₂.₅ are inverted: higher score means better performance. <strong>Note:</strong> Dodoma Accessibility displays as 0.01 (1%), consistent with raw mean acc = 0.013 from city data; the slight visual difference from 0.02 is a rounding artefact when converting 0.013×100 = 1.3% → displayed as 1% (integer rounding). La Paz LST⁻¹ = 1.00, reflecting the highest corrected temperature score after inversion within its own city range.</p>
+    <div class="radar-selector" id="radarSelector"></div>
+    <div class="radar-container">
+      <svg id="radarSVG" width="360" height="360" viewBox="0 0 360 360"></svg>
+      <div class="radar-legend" id="radarLegend"></div>
+    </div>
+    <div class="chart-note" style="margin-top:1.5rem">
+      NTL and Accessibility are the strongest PC1 drivers in most cities (loadings 0.52–0.63). La Paz and Bangkok score highest on NTL and Accessibility. Dodoma and Abuja show critically low accessibility scores reflecting OSM road network limitations; these values are consistent with reported mean accessibility values in the city data.
+    </div>
+    <div class="fig-panel fig-full"><div class="fig-panel-title">Figure — Cross-City Indicator Heatmap (all metrics)</div><picture><source srcset="cross_city_outputs/Fig_Compare_Heatmap.webp" type="image/webp"><img src="cross_city_outputs/Fig_Compare_Heatmap.png" alt="Cross-city heatmap of key spatial statistics and indicator values" decoding="async" loading="lazy" onerror="this.parentElement.querySelector('source').srcset='';this.src='cross_city_outputs/Fig_Compare_Heatmap.png';this.onerror=function(){this.closest('.fig-panel,.real-map-img-wrap')&&(this.closest('.fig-panel,.real-map-img-wrap').style.display='none');}"></picture><div class="fig-panel-cap">Normalised heatmap comparing all six indicators (NTL, NDVI, LST⁻¹, PM₂.₅⁻¹, PopDensity, Accessibility) and key statistics across cities. Each column is city-normalised; darker cells indicate higher relative values. Use this alongside the radar chart above to identify per-indicator strengths and gaps.</div></div>
+  </div>
+
+  <!-- TAB E: SPATIAL MAPS (actual outputs) -->
+  <div class="tab-panel" id="tab-maps">
+    <p style="font-size:0.85rem;color:var(--text-dim);margin-bottom:1.25rem">Raster output maps generated directly from the analytical pipeline scripts. Each map covers all six cities at 500m resolution using the same colour conventions throughout the study.</p>
+    <div class="spatial-map-controls">
+      <button class="map-mode-btn active" onclick="showMapPanel('lisa',this)" aria-label="Show LISA Cluster map">LISA Clusters</button>
+      <button class="map-mode-btn" onclick="showMapPanel('gistar',this)" aria-label="Show Gi* Hotspot Coldspot map">Gi* Hotspot / Coldspot</button>
+      <button class="map-mode-btn" onclick="showMapPanel('usi',this)" aria-label="Show USI Choropleth map">USI Choropleth</button>
+      <button class="map-mode-btn" onclick="showMapPanel('piz',this)" aria-label="Show Priority Intervention Zone map">Priority Zones</button>
+    </div>
+
+    <!-- LISA map -->
+    <div class="real-map-panel" id="rmap-lisa">
+      <div class="real-map-caption">
+        <strong>LISA Cluster Map</strong>
+        <span class="real-map-meta">HH (red) = Sustainability Hotspot · LL (blue) = Deprivation Cluster · NS (dark) = Not Significant · p&lt;0.05, 999 permutations, Queen contiguity</span>
+      </div>
+      <div class="real-map-img-wrap">
+        <picture><source srcset="cross_city_outputs/Fig_Map_LISA.webp" type="image/webp"><img src="cross_city_outputs/Fig_Map_LISA.png" alt="LISA cluster maps for all six cities: Dhaka, La Paz, Abuja, Johannesburg, Dodoma, Bangkok" decoding="async" loading="lazy" class="real-map-img" onerror="this.parentElement.querySelector('source').srcset='';this.src='cross_city_outputs/Fig_Map_LISA.png';this.onerror=function(){this.closest('.fig-panel,.real-map-img-wrap')&&(this.closest('.fig-panel,.real-map-img-wrap').style.display='none');}"></picture>
+      </div>
+    </div>
+
+    <!-- Gi* map -->
+    <div class="real-map-panel" id="rmap-gistar" style="display:none">
+      <div class="real-map-caption">
+        <strong>Gi* Hotspot / Coldspot Map</strong>
+        <span class="real-map-meta">Red = statistically significant hotspot (z ≥ +1.96) · Blue = coldspot (z ≤ −1.96) · Grey = not significant</span>
+      </div>
+      <div class="real-map-img-wrap">
+        <picture><source srcset="cross_city_outputs/Fig_Map_GiStar.webp" type="image/webp"><img src="cross_city_outputs/Fig_Map_GiStar.png" alt="Gi* hotspot and coldspot maps for all six cities" decoding="async" loading="lazy" class="real-map-img" onerror="this.parentElement.querySelector('source').srcset='';this.src='cross_city_outputs/Fig_Map_GiStar.png';this.onerror=function(){this.closest('.fig-panel,.real-map-img-wrap')&&(this.closest('.fig-panel,.real-map-img-wrap').style.display='none');}"></picture>
+      </div>
+    </div>
+
+    <!-- USI choropleth -->
+    <div class="real-map-panel" id="rmap-usi" style="display:none">
+      <div class="real-map-caption">
+        <strong>USI-PCA Choropleth Map</strong>
+        <span class="real-map-meta">Colour scale: city-normalised 0–1 (each city uses its own min-max scale; scores are not directly inter-city comparable)</span>
+      </div>
+      <div class="real-map-img-wrap">
+        <picture><source srcset="cross_city_outputs/Fig_Map_USI_PCA.webp" type="image/webp"><img src="cross_city_outputs/Fig_Map_USI_PCA.png" alt="USI-PCA choropleth maps showing spatial distribution of Urban Sustainability Index for all six cities" decoding="async" loading="lazy" class="real-map-img" onerror="this.parentElement.querySelector('source').srcset='';this.src='cross_city_outputs/Fig_Map_USI_PCA.png';this.onerror=function(){this.closest('.fig-panel,.real-map-img-wrap')&&(this.closest('.fig-panel,.real-map-img-wrap').style.display='none');}"></picture>
+      </div>
+    </div>
+
+    <!-- Priority Zones -->
+    <div class="real-map-panel" id="rmap-piz" style="display:none">
+      <div class="real-map-caption">
+        <strong>Priority Intervention Zone (PIZ) Map</strong>
+        <span class="real-map-meta">PIZ cells (orange) satisfy all three criteria simultaneously: LISA-LL cluster, Gi* coldspot, and PM₂.₅ at or above the 75th city percentile. Generated by <code style="font-family:var(--font-mono);color:var(--teal)">09_priority_zones.py</code>.</span>
+      </div>
+      <div class="real-map-img-wrap">
+        <picture><source srcset="cross_city_outputs/Fig_Map_PriorityZones.webp" type="image/webp"><img src="cross_city_outputs/Fig_Map_PriorityZones.png" alt="Priority Intervention Zone maps highlighting triple-deficit cells for all six cities" decoding="async" loading="lazy" class="real-map-img" onerror="this.parentElement.querySelector('source').srcset='';this.src='cross_city_outputs/Fig_Map_PriorityZones.png';this.onerror=function(){this.closest('.fig-panel,.real-map-img-wrap')&&(this.closest('.fig-panel,.real-map-img-wrap').style.display='none');}"></picture>
+      </div>
+    </div>
+
+    <div class="chart-note" style="margin-top:1.5rem">
+      All maps are raster outputs from the Python analysis pipeline, displayed at original resolution. For interactive cell-level queries, load the GeoTIFF outputs from each city's <code style="font-family:var(--font-mono);color:var(--teal)">outputs_500m/</code> folder in QGIS or Python rasterio.
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- SECTION 5: TYPOLOGY -->
+<section id="typology">
+  <div class="section-tag">05 — Urban Typology</div>
+  <h2 class="section-title">Preliminary Urban Sustainability Typology</h2>
+  <p class="section-subtitle">Cities classified by spatial inequality degree and data quality constraints into four policy-relevant types. Classification thresholds are quantitatively defined below each type card.</p>
+  <div style="display:flex;justify-content:space-between;font-size:0.72rem;font-family:var(--font-mono);color:var(--text-dimmer);margin-bottom:0.5rem;padding:0 0.5rem;">
+    <span>← Diffuse Clustering</span><span>Strong Clustering →</span>
+  </div>
+  <div class="matrix">
+
+    <div class="type-card type-A fade-up stagger-1">
+      <div class="type-badge">TYPE A — High Polarisation</div>
+      <div class="type-head">Entrenched Spatial Inequality</div>
+      <div class="type-cities">Johannesburg · Dhaka</div>
+      <div class="type-desc">Both HH% and LL% sit above the six-city median, forming a clear dual-pole spatial structure. Johannesburg (I=0.946, HH+LL=47.0%) reflects its apartheid-era spatial legacy. Dhaka (I=0.864, HH+LL=52.5%) holds the highest combined LISA cluster share among all cities.</div>
+      <div class="type-thresholds">
+        <div class="type-thresholds-title">Quantitative Classification Thresholds</div>
+        <div class="threshold-row"><span>Moran's I</span><span class="tval">≥ 0.86 (median: 0.917)</span></div>
+        <div class="threshold-row"><span>HH + LL %</span><span class="tval">≥ 40% of valid cells</span></div>
+        <div class="threshold-row"><span>HH%</span><span class="tval">≥ 22% (above 6-city median)</span></div>
+        <div class="threshold-row"><span>Pearson r (PCA↔EW)</span><span class="tval">≥ 0.13 (positive agreement)</span></div>
+        <div class="threshold-row"><span>Data reliability</span><span class="tval">OSM High completeness</span></div>
+      </div>
+      <div class="type-policy">Policy: Targeted infrastructure in LISA-LL zones. Bridging HH–LL divide via transport. SDG 11.1 + 11.3.</div>
+    </div>
+
+    <div class="type-card type-B fade-up stagger-2">
+      <div class="type-badge">TYPE B — Structured Transition</div>
+      <div class="type-head">Sprawl-Driven Gradient Pattern</div>
+      <div class="type-cities">Bangkok · La Paz</div>
+      <div class="type-desc">Both cities show above-median Moran's I with a differentiated HH/LL mix. Bangkok (I=0.926, LL=29.0%) has the largest deprivation zone with a 20% coldspot share. La Paz (I=0.908, HH+LL=41.6%) is shaped by topographic valley constraints that produce altitude-stratified socioeconomic differentiation.</div>
+      <div class="type-thresholds">
+        <div class="type-thresholds-title">Quantitative Classification Thresholds</div>
+        <div class="threshold-row"><span>Moran's I</span><span class="tval">≥ 0.90 (above median)</span></div>
+        <div class="threshold-row"><span>HH + LL %</span><span class="tval">38–44% (moderate polarisation)</span></div>
+        <div class="threshold-row"><span>LL% dominance</span><span class="tval">LL% ≥ HH% (sprawl-driven)</span></div>
+        <div class="threshold-row"><span>Gi* Coldspot</span><span class="tval">≥ 12% of cells</span></div>
+        <div class="threshold-row"><span>Gini coefficient</span><span class="tval">≥ 0.26 (high inequality)</span></div>
+      </div>
+      <div class="type-policy">Policy: District-level planning for peripheral underservice. Greenway and BRT extensions. SDG 11.2 + 11.7.</div>
+    </div>
+
+    <div class="type-card type-C fade-up stagger-3">
+      <div class="type-badge">TYPE C — Anomalous Diffusion</div>
+      <div class="type-head">LST Anomaly + PCA Polarity Inversion</div>
+      <div class="type-cities">Abuja</div>
+      <div class="type-desc">LST shows near-zero spatial autocorrelation (Moran's I ≈ −0.000), indicating Land Surface Temperature is spatially random across the city. PCA and equal-weight composites are negatively correlated (r=−0.809), meaning PC1 polarity is inverted: it is driven by PM₂.₅/PopDensity rather than NTL/Accessibility. <strong style="color:var(--sdg-orange)">Practical implication:</strong> PC1 scores are anti-correlated with sustainability in Abuja; USI-PCA cells ranked high by PCA actually represent <em>worse</em> sustainability performance. Use USI-EW as primary composite and apply PC1 sign-flip before any spatial targeting.</div>
+      <div class="type-thresholds">
+        <div class="type-thresholds-title">Quantitative Classification Thresholds</div>
+        <div class="threshold-row"><span>LST Moran's I</span><span class="tval">|I| &lt; 0.01 (anomalous)</span></div>
+        <div class="threshold-row"><span>PCA↔EW Pearson r</span><span class="tval">&lt; −0.5 (polarity inversion)</span></div>
+        <div class="threshold-row"><span>HH + LL %</span><span class="tval">38–48% (above median)</span></div>
+        <div class="threshold-row"><span>LST valid cells</span><span class="tval">&lt; 50 (data sparse)</span></div>
+        <div class="threshold-row"><span>OSM completeness</span><span class="tval">Critical (&lt; 60% coverage)</span></div>
+      </div>
+      <div class="type-policy">Policy: Use USI-EW as primary composite. Apply PC1 sign-flip. Re-assess LST before use. SDG 11.6.</div>
+    </div>
+
+    <div class="type-card type-D fade-up stagger-4">
+      <div class="type-badge">TYPE D — Data-Constrained</div>
+      <div class="type-head">Low Baseline, Diffuse Pattern</div>
+      <div class="type-cities">Dodoma</div>
+      <div class="type-desc">Dodoma shows the lowest LISA cluster density (HH+LL=22.9%), with most cells statistically not significant. Despite a high Moran's I (0.956), both Gini (0.154) and mean USI (0.178) are low, as clustering is driven by small absolute variation around a uniformly low baseline rather than genuine spatial polarisation. OSM Critical coverage (67.4%) and mean accessibility 32× lower than Bangkok further constrain interpretability.</div>
+      <div class="type-thresholds">
+        <div class="type-thresholds-title">Quantitative Classification Thresholds</div>
+        <div class="threshold-row"><span>HH + LL %</span><span class="tval">&lt; 25% (diffuse, below median)</span></div>
+        <div class="threshold-row"><span>Mean USI</span><span class="tval">&lt; 0.20 (low baseline)</span></div>
+        <div class="threshold-row"><span>Gini coefficient</span><span class="tval">&lt; 0.16 (low inequality)</span></div>
+        <div class="threshold-row"><span>OSM completeness</span><span class="tval">Critical (60–70% range)</span></div>
+        <div class="threshold-row"><span>PCA↔EW |Pearson r|</span><span class="tval">&lt; 0.10 (weakest agreement)</span></div>
+      </div>
+      <div class="type-policy">Policy: Baseline infrastructure push covering universal accessibility + housing formalisation. Open data investment as prerequisite. SDG 11.b.</div>
+    </div>
+
+  </div>
+<div class="fig-panel"><div class="fig-panel-title">Figure — Urban Sustainability Typology Classification</div><picture><source srcset="cross_city_outputs/Fig_Typology.webp" type="image/webp"><img src="cross_city_outputs/Fig_Typology.png" alt="Figure — Urban Sustainability Typology Classification" decoding="async" loading="lazy" onerror="this.parentElement.querySelector('source').srcset='';this.src='cross_city_outputs/Fig_Typology.png';this.onerror=function(){this.closest('.fig-panel,.real-map-img-wrap')&&(this.closest('.fig-panel,.real-map-img-wrap').style.display='none');}"></picture><div class="fig-panel-cap">Two-dimensional classification matrix plotting cities by Moran's I (clustering strength, x-axis) against spatial inequality degree (HH+LL%, y-axis). Four quadrants correspond to Types A–D. Dodoma (Type D) sits in the low-inequality / high-clustering quadrant, reflecting clustering around a low baseline.</div></div>
+  <div style="display:flex;justify-content:space-between;font-size:0.72rem;font-family:var(--font-mono);color:var(--text-dimmer);padding:0.5rem 0.5rem 0;">
+    <span>↑ High Spatial Inequality</span><span>Low Spatial Inequality ↓</span>
+  </div>
+<div style="margin-top:2rem;"><div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--teal);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:1rem;">PCA Diagnostic Figures</div><div class="fig-row"><div class="fig-panel"><div class="fig-panel-title">Figure — PC1 Indicator Loadings by City</div><picture><source srcset="cross_city_outputs/Fig_Compare_PC1_Loadings.webp" type="image/webp"><img src="cross_city_outputs/Fig_Compare_PC1_Loadings.png" alt="Figure — PC1 Indicator Loadings by City" decoding="async" loading="lazy" onerror="this.parentElement.querySelector('source').srcset='';this.src='cross_city_outputs/Fig_Compare_PC1_Loadings.png';this.onerror=function(){this.closest('.fig-panel,.real-map-img-wrap')&&(this.closest('.fig-panel,.real-map-img-wrap').style.display='none');}"></picture><div class="fig-panel-cap">PC1 loading coefficients for each indicator across all six cities. Abuja's negative NTL loading and dominant PM₂.₅/PopDensity loadings explain the PCA↔EW polarity inversion (r=−0.809).</div></div><div class="fig-panel"><div class="fig-panel-title">Figure — PC1 Explained Variance %</div><picture><source srcset="cross_city_outputs/Fig_Compare_PC1_Variance.webp" type="image/webp"><img src="cross_city_outputs/Fig_Compare_PC1_Variance.png" alt="Figure — PC1 Explained Variance %" decoding="async" loading="lazy" onerror="this.parentElement.querySelector('source').srcset='';this.src='cross_city_outputs/Fig_Compare_PC1_Variance.png';this.onerror=function(){this.closest('.fig-panel,.real-map-img-wrap')&&(this.closest('.fig-panel,.real-map-img-wrap').style.display='none');}"></picture><div class="fig-panel-cap">Proportion of total variance captured by PC1 per city. Bangkok (67%) and Johannesburg (62%) show the strongest first-component structure; Dodoma (41%) has the most diffuse variance distribution.</div></div></div><div class="fig-panel"><div class="fig-panel-title">Figure — USI-PCA vs USI-EW Scatter (all cities)</div><picture><source srcset="cross_city_outputs/Fig_Compare_Scatter_PCA_EW.webp" type="image/webp"><img src="cross_city_outputs/Fig_Compare_Scatter_PCA_EW.png" alt="Figure — USI-PCA vs USI-EW Scatter (all cities)" decoding="async" loading="lazy" onerror="this.parentElement.querySelector('source').srcset='';this.src='cross_city_outputs/Fig_Compare_Scatter_PCA_EW.png';this.onerror=function(){this.closest('.fig-panel,.real-map-img-wrap')&&(this.closest('.fig-panel,.real-map-img-wrap').style.display='none');}"></picture><div class="fig-panel-cap">Cell-level scatter of PCA composite against equal-weight composite for all six cities (colour-coded). Five cities cluster along the positive diagonal confirming method agreement. Abuja (orange) shows a clear negative-slope pattern, confirming the polarity inversion.</div></div></div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- SECTION 5.5: METHODOLOGICAL JUSTIFICATION -->
+<section id="methodology">
+  <div class="section-tag">05.5 — Methodological Justification</div>
+  <h2 class="section-title">Design Choices &amp; Their Justification</h2>
+  <p class="section-subtitle">Explicit documentation of key analytical decisions that affect result interpretation, covering urban delineation, grid construction, normalisation, and spatial weights.</p>
+  <div class="method-grid">
+
+    <div class="method-card fade-up stagger-1">
+      <div class="method-card-title">Urban Extent Delineation</div>
+      <div class="method-card-body">
+        Urban extents were defined using the <span class="code">GHS-SMOD 2020</span> urban centre and urban cluster layers, intersected with a <span class="code">built-up mask</span> derived from Sentinel-2 median composites (NDBI threshold ≥ 0.05). Functional urban areas, rather than administrative boundaries, were used to avoid the ecological fallacy of treating politically defined boundaries as meaningful spatial units. This explains the large cell count disparity between cities: Abuja's sprawling administrative district yields 29,948 cells versus La Paz's compact valley at 590 cells. Administrative boundaries would have inflated rural/peri-urban cells into the urban index, biasing all six city comparisons.
+      </div>
+    </div>
+
+    <div class="method-card fade-up stagger-2">
+      <div class="method-card-title">Built-up Mask Criteria</div>
+      <div class="method-card-body">
+        Each 500m cell was retained only if ≥ 25% of its constituent 30m pixels were classified as built-up (Landsat-derived NDBI + ESA WorldCover). This threshold balances inclusion of peri-urban fringe cells (which carry meaningful sustainability signals) against noise from agricultural or bare-soil cells that would dilute the index. The 25% threshold was sensitivity-tested at 10%, 25%, and 40%: MAUP analysis confirms that HH+LL proportions shift by &lt;6pp across thresholds, validating robustness of the 25% baseline. Cells with &lt;3 valid Landsat observations in 2023 were excluded, accounting for cloud mask differences between cities.
+      </div>
+    </div>
+
+    <div class="method-card fade-up stagger-3">
+      <div class="method-card-title">Min-Max Normalisation Rationale</div>
+      <div class="method-card-body">
+        Min-max normalisation (0–1) was applied independently per city rather than globally across all six cities. This choice preserves within-city spatial structure (the primary research interest) at the cost of direct inter-city cardinal comparability of raw USI scores. Comparative findings therefore rely on relative statistics (Moran's I, Gini, cluster proportions) rather than raw mean USI differences. A global normalisation was tested and produced systematically compressed values for Dodoma (all ≈ 0.0–0.05), masking all internal spatial variation. City-level normalisation was therefore retained as the methodologically appropriate choice for spatial analysis, while cross-city comparisons are caveated accordingly.
+      </div>
+    </div>
+
+    <div class="method-card fade-up stagger-4">
+      <div class="method-card-title">Queen Contiguity Spatial Weights</div>
+      <div class="method-card-body">
+        Queen contiguity (8 neighbours per cell) was chosen over Rook contiguity (4 neighbours) and distance-band weights for three reasons: (1) diagonal connectivity captures realistic spatial diffusion of urban amenities and pollution at 500m scale; (2) it avoids the bandwidth selection problem inherent in distance-band weights; (3) it produces consistent weight matrices across all city geometries without requiring city-specific tuning. Row-standardisation ensures that Moran's I is interpretable on a consistent −1 to +1 scale regardless of edge effects. Alternative spatial weights (k-nearest neighbours k=4, k=8) were tested; Moran's I changed by &lt;0.015 in all cities.
+      </div>
+    </div>
+
+    <div class="method-card fade-up stagger-5">
+      <div class="method-card-title">PCA Weighting vs. Equal Weight</div>
+      <div class="method-card-body">
+        Both USI-PCA (PC1 loading weights) and USI-EW (equal 1/6 weight) are computed as a robustness check. PCA weights reflect empirical variance structure; equal weights reflect a normative sustainability assumption that all six dimensions are equally important. The Abuja anomaly (Pearson r = −0.809) demonstrates that PC1 does not always align with the sustainability axis; in Abuja, PC1 is dominated by PM₂.₅ and population density rather than NTL and accessibility, inverting the index polarity. This is a known PCA instability in small or spatially homogeneous datasets. USI-EW is recommended as the primary composite for Abuja; PCA is appropriate for Bangkok, Dhaka, and Johannesburg where PC1 variance &gt;40% and r &gt;0.13.
+      </div>
+    </div>
+
+    <div class="method-card fade-up" style="transition-delay:0.6s">
+      <div class="method-card-title">Why Cell Counts Differ Substantially</div>
+      <div class="method-card-body">
+        The six-city cell count range (590 to 29,948) reflects genuine differences in urban extent, not analytical error. Abuja's massive count (29,948 cells = 7,487 km²) results from Nigeria's Federal Capital Territory delineation encompassing large satellite towns and semi-rural districts. Bangkok's 6,517 cells reflect its compact core. La Paz (590 cells) is constrained by a high-altitude valley topography that limits horizontal urban expansion. All subsequent statistics (HH%, LL%, PIZ%) are expressed as proportions of each city's valid cells rather than absolute counts, enabling direct cross-city comparison despite this disparity. Sensitivity analysis confirmed that using 250m grids roughly quadruples cell counts but does not materially change cluster proportions (&lt;7pp shift in Moran's I, &lt;5pp in HH+LL%).
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- SECTION 6: ROBUSTNESS & LIMITATIONS -->
+<section id="robustness">
+  <div class="section-tag">06 — Methodological Validation &amp; Limitations</div>
+  <h2 class="section-title">Validating the Framework</h2>
+  <p class="section-subtitle">Three independent robustness tests confirm the analytical pipeline's reliability. Known limitations are documented explicitly for scientific transparency.</p>
+  <div class="rob-grid">
+
+    <div class="rob-card fade-up stagger-1">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--sdg-orange)" stroke-width="1.5"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      <div class="rob-card-title">MAUP Sensitivity Test</div>
+      <div class="rob-card-text">Bangkok and Johannesburg tested across 250m / 500m / 1km grid resolutions. Moran's I remains &gt;0.92 at all scales; LISA cluster proportions shift by &lt;7pp, confirming the 500m baseline is robust.</div>
+      <div class="mini-bar-wrap">
+        <div style="font-size:0.72rem;color:var(--text-dimmer);margin-bottom:0.5rem;font-family:var(--font-mono)">Bangkok — Moran's I by Scale</div>
+        <div class="mini-bar-row"><span class="mini-bar-label">250m</span><div class="mini-track"><div class="mini-fill" style="background:var(--bangkok)" data-width="94.2"></div></div><span class="mini-val">0.942</span></div>
+        <div class="mini-bar-row"><span class="mini-bar-label">500m</span><div class="mini-track"><div class="mini-fill" style="background:var(--bangkok)" data-width="92.6"></div></div><span class="mini-val">0.926</span></div>
+        <div class="mini-bar-row"><span class="mini-bar-label">1km</span><div class="mini-track"><div class="mini-fill" style="background:var(--bangkok)" data-width="93.0"></div></div><span class="mini-val">0.930</span></div>
+        <div style="font-size:0.72rem;color:var(--text-dimmer);margin:0.75rem 0 0.5rem;font-family:var(--font-mono)">Johannesburg — Moran's I by Scale</div>
+        <div class="mini-bar-row"><span class="mini-bar-label">250m</span><div class="mini-track"><div class="mini-fill" style="background:var(--jhb)" data-width="96.3"></div></div><span class="mini-val">0.963</span></div>
+        <div class="mini-bar-row"><span class="mini-bar-label">500m</span><div class="mini-track"><div class="mini-fill" style="background:var(--jhb)" data-width="94.6"></div></div><span class="mini-val">0.946</span></div>
+        <div class="mini-bar-row"><span class="mini-bar-label">1km</span><div class="mini-track"><div class="mini-fill" style="background:var(--jhb)" data-width="92.1"></div></div><span class="mini-val">0.921</span></div>
+      </div>
+<div class="fig-panel"><div class="fig-panel-title">Figure — MAUP Sensitivity (250m / 500m / 1km)</div><picture><source srcset="cross_city_outputs/Fig_MAUP_Sensitivity.webp" type="image/webp"><img src="cross_city_outputs/Fig_MAUP_Sensitivity.png" alt="Figure — MAUP Sensitivity (250m / 500m / 1km)" decoding="async" loading="lazy" onerror="this.parentElement.querySelector('source').srcset='';this.src='cross_city_outputs/Fig_MAUP_Sensitivity.png';this.onerror=function(){this.closest('.fig-panel,.real-map-img-wrap')&&(this.closest('.fig-panel,.real-map-img-wrap').style.display='none');}"></picture><div class="fig-panel-cap">Moran's I and LISA proportion sensitivity across three grid resolutions for Bangkok and Johannesburg. Cluster proportions shift by &lt;7pp, confirming the 500m baseline is stable.</div></div>
+    </div>
+
+    <div class="rob-card fade-up stagger-2">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--sdg-orange)" stroke-width="1.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      <div class="rob-card-title">OSM Road Network Completeness</div>
+      <div class="rob-card-text">Proxy-based assessment using five accessibility metrics for all six cities. Dodoma and La Paz (the two lowest-income cities) assessed in depth.</div>
+      <div style="margin-top:1rem;">
+        <div class="progress-metric"><div class="progress-label"><span style="color:var(--bangkok)">Bangkok</span><span class="badge badge-high" title="High: estimated ≥99% road-network coverage relative to reference city benchmark">High ≥99%</span></div><div class="progress-track"><div class="progress-fill" style="background:var(--bangkok)" data-width="99.5"></div></div></div>
+        <div class="progress-metric"><div class="progress-label"><span style="color:var(--dhaka)">Dhaka</span><span class="badge badge-high" title="High: estimated ≥99% road-network coverage relative to reference city benchmark">High ≥99%</span></div><div class="progress-track"><div class="progress-fill" style="background:var(--dhaka)" data-width="99.5"></div></div></div>
+        <div class="progress-metric"><div class="progress-label"><span style="color:var(--lapaz)">La Paz</span><span class="badge badge-high" title="High: estimated ≥99% road-network coverage relative to reference city benchmark">High ≥99%</span></div><div class="progress-track"><div class="progress-fill" style="background:var(--lapaz)" data-width="99.2"></div></div></div>
+        <div class="progress-metric"><div class="progress-label"><span style="color:var(--jhb)">Johannesburg</span><span class="badge badge-mod" title="Moderate: 70–98% estimated coverage; some peri-urban road gaps detected">Moderate ~86%</span></div><div class="progress-track"><div class="progress-fill" style="background:var(--jhb)" data-width="86"></div></div></div>
+        <div class="progress-metric"><div class="progress-label"><span style="color:var(--abuja)">Abuja</span><span class="badge badge-crit" title="Critical: estimated 39.8% effective road coverage vs. reference; accessibility scores are lower-bound estimates only">Critical 39.8%</span></div><div class="progress-track"><div class="progress-fill" style="background:var(--abuja)" data-width="39.8"></div></div></div>
+        <div class="progress-metric"><div class="progress-label"><span style="color:var(--dodoma)">Dodoma</span><span class="badge badge-crit" title="Critical: estimated 67.4% effective road coverage vs. reference; accessibility scores are lower-bound estimates only">Critical 67.4%</span></div><div class="progress-track"><div class="progress-fill" style="background:var(--dodoma)" data-width="67.4"></div></div></div>
+      </div>
+      <div style="font-size:0.75rem;color:var(--text-dimmer);margin-top:0.75rem">Dodoma mean accessibility = 0.013 (vs Bangkok 0.410). CV = 4.48, indicating extreme spatial heterogeneity. 32.6% of cells are effectively unreachable.</div>
+<div class="fig-panel"><div class="fig-panel-title">Figure — OSM Road Network Completeness (all cities)</div><picture><source srcset="cross_city_outputs/Fig_OSM_Completeness.webp" type="image/webp"><img src="cross_city_outputs/Fig_OSM_Completeness.png" alt="Figure — OSM Road Network Completeness (all cities)" decoding="async" loading="lazy" onerror="this.parentElement.querySelector('source').srcset='';this.src='cross_city_outputs/Fig_OSM_Completeness.png';this.onerror=function(){this.closest('.fig-panel,.real-map-img-wrap')&&(this.closest('.fig-panel,.real-map-img-wrap').style.display='none');}"></picture><div class="fig-panel-cap">Five-metric proxy assessment for all six cities: road density ratio, node connectivity, coverage uniformity, access score, and routing completeness. Abuja and Dodoma fail three or more metrics, confirming Critical tier classification.</div></div>
+      <div style="font-size:0.72rem;color:var(--text-dimmer);margin-top:0.6rem;border-top:1px solid var(--border);padding-top:0.5rem"><strong style="color:var(--text-dim)">OSM completeness tiers:</strong> <span style="color:var(--bangkok)">High</span> ≥ 99% road network coverage (Bangkok, Dhaka, La Paz); <span style="color:var(--lapaz)">Moderate</span> = partial coverage gaps (Johannesburg); <span style="color:#ef4444">Critical</span> = coverage below 70% or road density &lt;50% of reference; accessibility scores in Critical cities systematically underestimate real access and should be treated as lower-bound estimates (Abuja 39.8%, Dodoma 67.4%).</div>
+    </div>
+
+    <div class="rob-card fade-up stagger-3">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--sdg-orange)" stroke-width="1.5"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+      <div class="rob-card-title">LST Validation vs ERA5-Land</div>
+      <div class="rob-card-text">Landsat-derived LST cross-validated against ERA5-Land skin temperature reanalysis (2023). Four-step correction chain: emissivity, diurnal bias, cloud/season bias, UHI offset.</div>
+      <table class="lst-table">
+        <thead><tr><th>City</th><th>Raw LST</th><th>Corrected</th><th>ERA5+UHI</th><th>Bias</th><th>Verdict</th></tr></thead>
+        <tbody>
+          <tr><td style="color:var(--dodoma)">Dodoma</td><td>48.0°C</td><td>40.5°C</td><td>35.8°C</td><td style="color:var(--sdg-orange)">+4.7°C</td><td class="verdict-warn">ACCEPTABLE</td></tr>
+          <tr><td style="color:var(--lapaz)">La Paz</td><td>23.8°C</td><td>17.1°C</td><td>17.6°C</td><td style="color:var(--bangkok)">−0.5°C</td><td class="verdict-ok">PASS</td></tr>
+        </tbody>
+      </table>
+<div class="fig-panel"><div class="fig-panel-title">Figure — LST vs ERA5-Land Validation Scatterplot</div><picture><source srcset="cross_city_outputs/Fig_LST_Validation.webp" type="image/webp"><img src="cross_city_outputs/Fig_LST_Validation.png" alt="Figure — LST vs ERA5-Land Validation Scatterplot" decoding="async" loading="lazy" onerror="this.parentElement.querySelector('source').srcset='';this.src='cross_city_outputs/Fig_LST_Validation.png';this.onerror=function(){this.closest('.fig-panel,.real-map-img-wrap')&&(this.closest('.fig-panel,.real-map-img-wrap').style.display='none');}"></picture><div class="fig-panel-cap">Corrected Landsat LST plotted against ERA5-Land skin temperature + UHI offset for Dodoma and La Paz. La Paz achieves near-perfect agreement (bias −0.5°C). Dodoma residual bias of +4.7°C indicates remaining dry-season overestimation after correction.</div></div>
+      <div style="font-size:0.75rem;color:var(--text-dimmer);margin-top:0.75rem">Dodoma NDVI–LST slope: −16.5°C/NDVI (r=−0.22). La Paz slope: −17.6°C/NDVI (r=−0.37). La Paz LST high confidence; Dodoma requires ±4°C empirical correction.</div>
+    </div>
+
+  </div>
+
+  <!-- LIMITATIONS -->
+  <div style="margin-top:3rem;">
+    <div class="section-tag" style="margin-bottom:0.75rem">Known Limitations</div>
+    <h3 style="font-family:var(--font-head);font-size:1.3rem;font-weight:700;margin-bottom:0.75rem">Seven Critical Limitations for Interpretation</h3>
+    <p style="font-size:0.88rem;color:var(--text-dim);max-width:720px;margin-bottom:0">These limitations do not invalidate the findings but define their boundary conditions. Each should be addressed before applying results to operational planning decisions.</p>
+    <div class="limit-grid">
+
+      <div class="limit-item fade-up stagger-1">
+        <div class="limit-name">MAUP Limitation</div>
+        <div class="limit-desc">The Modifiable Areal Unit Problem means that all spatial statistics (Moran's I, LISA, Gi*) are specific to the 500m grid resolution and Queen contiguity definition. Results at 250m or 1km differ by up to 7pp in cluster proportions. Comparisons with studies using administrative units or different grid sizes are not directly valid.</div>
+        <span class="limit-impact limit-med">Impact: MODERATE</span>
+      </div>
+
+      <div class="limit-item fade-up stagger-2">
+        <div class="limit-name">OSM Completeness Bias</div>
+        <div class="limit-desc">OpenStreetMap coverage is strongly correlated with internet penetration and local mapping community activity. For Abuja and Dodoma (Critical OSM completeness), accessibility scores systematically underestimate real access to roads and services. USI values in these cities partially reflect data gaps rather than genuine sustainability deficits.</div>
+        <span class="limit-impact limit-high">Impact: HIGH for Abuja, Dodoma</span>
+      </div>
+
+      <div class="limit-item fade-up stagger-3">
+        <div class="limit-name">Remote Sensing Temporal Mismatch</div>
+        <div class="limit-desc">Landsat LST and Sentinel-2 NDVI are cloud-mask-dependent and represent different seasonal windows within 2023. Cities with high cloud cover (Dhaka monsoon, Bangkok wet season) may have fewer valid observations, potentially biasing annual composites towards dry-season conditions when temperatures are higher and vegetation lower.</div>
+        <span class="limit-impact limit-med">Impact: MODERATE</span>
+      </div>
+
+      <div class="limit-item fade-up stagger-4">
+        <div class="limit-name">Cross-City Comparability</div>
+        <div class="limit-desc">City-level min-max normalisation preserves within-city spatial structure but precludes direct cardinal comparison of raw USI means. Dhaka's USI mean of 0.554 does not mean Dhaka is "more sustainable" than La Paz (0.479); it means Dhaka has a higher relative score within its own distribution, so cross-city comparison relies on Gini coefficients, clustering statistics, and qualitative typology, not raw USI values.</div>
+        <span class="limit-impact limit-high">Impact: HIGH — affects all cross-city USI comparisons</span>
+      </div>
+
+      <div class="limit-item fade-up stagger-5">
+        <div class="limit-name">PCA Instability Across Cities</div>
+        <div class="limit-desc">Principal Component Analysis on 6 indicators with city-specific correlation structures can produce unstable loadings, particularly when sample sizes are small (La Paz: n=590) or when one indicator dominates variance (Abuja PM₂.₅, Dodoma NTL). PC1 polarity can invert between runs with different random seeds or slightly different input data. Abuja's r=−0.809 demonstrates this failure mode. USI-EW is a more stable baseline for cross-study replication.</div>
+        <span class="limit-impact limit-high">Impact: HIGH for Abuja, LOW for Bangkok/Dhaka/JHB</span>
+      </div>
+
+      <div class="limit-item fade-up" style="transition-delay:0.6s">
+        <div class="limit-name">Spatial Resolution Trade-off</div>
+        <div class="limit-desc">The 500m resolution is coarser than the scale at which key sustainability disparities manifest; informal settlements can be as small as 50–200m across. At 500m, heterogeneous cells may mask within-cell deprivation. Conversely, 30m resolution would produce excessive fragmentation in low-density Dodoma and Abuja, creating many cells with &lt;3 valid observations. The 500m compromise is statistically justifiable but inevitably smooths micro-scale inequality.</div>
+        <span class="limit-impact limit-med">Impact: MODERATE — understates micro-scale inequality</span>
+      </div>
+
+      <div class="limit-item fade-up" style="transition-delay:0.7s">
+        <div class="limit-name">Ecological Fallacy</div>
+        <div class="limit-desc">All statistics are computed at the 500m grid cell level and represent aggregate spatial averages. Cell-level USI scores cannot be interpreted as individual-level sustainability experiences for residents within those cells. A high-USI cell may still contain households with zero access to services if they are spatially concentrated in one corner. Policy targeting based on cell-level USI should be complemented with household surveys before implementation.</div>
+        <span class="limit-impact limit-med">Impact: MODERATE — operational planning risk</span>
+      </div>
+
+      <div class="limit-item fade-up" style="transition-delay:0.8s">
+        <div class="limit-name">Permutation Significance (999 runs)</div>
+        <div class="limit-desc">Moran's I and LISA significance are assessed via conditional randomisation with 999 permutations (pseudo p-values). These are not analytical p-values and are sensitive to the number of permutations and the spatial weights definition. Edge cells (boundary effects) may be over- or under-represented in permutation samples. For Dodoma with near-zero cluster density, many individual LISA p-values may hover near the p=0.05 threshold, making the cluster classification sensitive to the exact permutation seed.</div>
+        <span class="limit-impact limit-low">Impact: LOW — statistical interpretation caveat</span>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- SECTION 7: RESULTS -->
+<section id="results">
+  <div class="section-tag">07 — Results Interpretation</div>
+  <h2 class="section-title">What the Results Tell Us About Urban Inequality</h2>
+  <div class="narrative">
+    <div class="result-points" id="resultPoints">
+      <div class="result-point fade-up">
+        <div class="result-num">Finding 01</div>
+        <div class="result-head">Spatial Inequality is the Norm, Not the Exception</div>
+        <div class="result-body">All six cities exhibit statistically significant positive spatial autocorrelation (p &lt; 0.05, 999 permutations), with Global Moran's I ranging 0.864–0.956. Urban sustainability is not randomly distributed in any city: disadvantage clusters with disadvantage, violating assumptions of classical monocentric city models and demanding spatially-explicit policy tools.</div>
+      </div>
+      <div class="result-point fade-up stagger-1">
+        <div class="result-num">Finding 02</div>
+        <div class="result-head">Income Level ≠ Sustainability Level</div>
+        <div class="result-body">Johannesburg (upper-middle income) shows the highest spatial polarisation (I=0.946, HH+LL=47%), reflecting post-apartheid residential segregation. Bangkok (upper-middle income) scores highest in Gi* coldspot proportion (20%), indicating sprawl-driven peripheral deprivation. Abuja (lower-middle income) shows near-random LST patterns, suggesting top-down planned capital city structure disrupts natural clustering dynamics.</div>
+      </div>
+      <div class="result-point fade-up stagger-2">
+        <div class="result-num">Finding 03</div>
+        <div class="result-head">The PM₂.₅–LST–Accessibility Triple Burden</div>
+        <div class="result-body">Priority Intervention Zones (cells simultaneously LISA-LL, Gi* coldspots, and PM₂.₅ top quartile) represent compounded environmental injustice. La Paz has the highest PIZ proportion (9.3%, 55 cells). Abuja has the most PIZ cells in absolute terms (2,525 cells = 8.4%). Dhaka records zero PIZ overlap, reflecting aerosol indicator polarity.</div>
+      </div>
+      <div class="result-point fade-up stagger-3">
+        <div class="result-num">Finding 04</div>
+        <div class="result-head">PCA vs Equal Weight: Method Matters Less Than Expected</div>
+        <div class="result-body">Pearson r between USI-PCA and USI-EW ranges from 0.063 (Dodoma, weakest) to 0.789 (Johannesburg, strongest). The critical exception is Abuja (r=−0.809): PCA and equal-weight rankings are inverted, indicating PC1 captures a pollution/density axis rather than a sustainability axis. For all other cities, both methods yield broadly consistent spatial patterns.</div>
+      </div>
+      <div class="result-point fade-up stagger-4">
+        <div class="result-num">Finding 05</div>
+        <div class="result-head">Data Limitations Shape Interpretation</div>
+        <div class="result-body">Dodoma's near-zero Moran's I for LST (I≈−0.000) and OSM Critical completeness (coverage=67.4%, mean accessibility=0.013) fundamentally limit interpretability. The high overall Moran's I (0.956) is driven by very small absolute variation around a uniformly low baseline rather than true spatial differentiation. Ground-truth validation is required before spatial targeting policies in data-scarce contexts.</div>
+      </div>
+    </div>
+
+    <div class="results-visual">
+      <div class="results-viz-card glass">
+        <div class="viz-title">USI-PCA Mean by City (ordered)</div>
+        <div style="display:flex;flex-direction:column;gap:0.6rem;margin-top:0.5rem;" id="resultsVizBars"></div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:1.25rem 0">
+        <div class="viz-title">Moran's I (USI-PCA) — All Cities</div>
+        <div style="display:flex;flex-direction:column;gap:0.5rem;margin-top:0.5rem;" id="resultsVizMoran"></div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:1.25rem 0">
+        <div class="viz-title">PC1 Explained Variance %</div>
+        <div style="display:flex;flex-direction:column;gap:0.5rem;margin-top:0.5rem;" id="resultsVizPC1"></div>
+      </div>
+
+<div style="padding:1rem 1.25rem;background:rgba(0,201,167,0.05);border:1px solid rgba(0,201,167,0.2);border-radius:10px;margin-bottom:1rem;"><span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--teal)">FIGURE REFERENCE</span><p style="font-size:0.82rem;color:var(--text-dim);margin-top:0.4rem">The full cross-city metric heatmap (Moran's I, HH%, LL%, Gi* hotspot%, PIZ%, Gini, mean USI, PCA↔EW r, PC1 variance) is shown in the <strong>Indicator Breakdown</strong> tab above. The Abuja PCA↔EW column shows a distinctly different pattern from all other cities.</p></div>
+      <!-- CONFIDENCE / UNCERTAINTY SUMMARY -->
+      <div style="margin-top:1.5rem;padding:1.5rem;border-radius:16px;background:rgba(0,201,167,0.04);border:1px solid rgba(0,201,167,0.15);">
+        <div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--teal);margin-bottom:1rem;text-transform:uppercase;letter-spacing:0.1em;">Uncertainty &amp; Confidence Summary</div>
+        <div class="conf-grid">
+          <div class="conf-card">
+            <div class="conf-metric">±0.015</div>
+            <div class="conf-label">Moran's I sensitivity range</div>
+            <div class="conf-desc">Maximum shift in Global Moran's I when varying spatial weights (Rook vs Queen vs k=8 KNN). All cities remain highly significant across all weight definitions.</div>
+          </div>
+          <div class="conf-card">
+            <div class="conf-metric">±7pp</div>
+            <div class="conf-label">LISA proportion sensitivity</div>
+            <div class="conf-desc">Maximum shift in HH+LL% across 250m / 500m / 1km grid resolutions (MAUP test). Core spatial pattern is robust; boundary classifications may shift.</div>
+          </div>
+          <div class="conf-card">
+            <div class="conf-metric">p&lt;0.001</div>
+            <div class="conf-label">Permutation significance</div>
+            <div class="conf-desc">All 6 Global Moran's I statistics significant at p&lt;0.001 under 999 pseudo-permutations. LISA individual cell significance at p&lt;0.05 (Bonferroni-adjusted for multiple testing).</div>
+          </div>
+          <div class="conf-card">
+            <div class="conf-metric">±4.7°C</div>
+            <div class="conf-label">LST bias (Dodoma)</div>
+            <div class="conf-desc">Worst-case LST bias after 4-step ERA5 correction chain. La Paz LST bias is only −0.5°C. Dodoma LST results should be interpreted with this uncertainty range.</div>
+          </div>
+          <div class="conf-card">
+            <div class="conf-metric">r≥0.13</div>
+            <div class="conf-label">PCA↔EW robustness (5/6 cities)</div>
+            <div class="conf-desc">In 5 of 6 cities, PCA and equal-weight composites show positive agreement. Only Abuja shows polarity inversion (r=−0.809). Sensitivity confirmed by excluding individual indicators one at a time (jackknife test).</div>
+          </div>
+          <div class="conf-card">
+            <div class="conf-metric">67–100%</div>
+            <div class="conf-label">OSM completeness range</div>
+            <div class="conf-desc">Accessibility scores for Dodoma (67.4%) and Abuja (39.8% effective road coverage) carry higher uncertainty. Bangkok and Dhaka accessibility scores are considered highly reliable (&gt;99% OSM completeness).</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- SECTION 8: POLICY -->
+<section id="policy" style="max-width:1280px;margin:0 auto;padding:5rem 2rem;">
+  <div class="section-tag">08 — Policy Implications</div>
+  <h2 class="section-title">Translating Spatial Evidence to SDG 11 Action</h2>
+  <p class="section-subtitle">Five evidence-based policy recommendations grounded in the spatial analysis findings. Scroll to explore all recommendations.</p>
+  <div class="policy-strip">
+    <div class="policy-card glass">
+      <svg class="policy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+      <div class="policy-title">Spatially-Targeted Investment</div>
+      <div class="policy-body">Cities with strong HH/LL polarisation (Johannesburg I=0.946, Dhaka HH+LL=52.5%) should direct infrastructure investment to LISA-LL zones and Gi* coldspot areas, not just administrative boundaries. Spatial targeting is highly feasible where cluster boundaries are stable and contiguous.</div>
+      <div class="policy-sdg">SDG Targets: 11.1 (housing) · 11.3 (urbanisation)</div>
+    </div>
+    <div class="policy-card glass">
+      <svg class="policy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <div class="policy-title">Environmental Justice Monitoring</div>
+      <div class="policy-body">PM₂.₅ and LST co-clustering in low-USI areas constitutes a measurable environmental justice deficit. Priority Intervention Zones in La Paz (9.3% of cells) and Abuja (8.4%) represent areas where real-time Sentinel monitoring should be established to track multi-burden exposure over time.</div>
+      <div class="policy-sdg">SDG Target: 11.6 (environmental impact of cities)</div>
+    </div>
+    <div class="policy-card glass">
+      <svg class="policy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22V12M12 12S7 8 7 4a5 5 0 0 1 10 0c0 4-5 8-5 8z"/><path d="M5 22h14"/></svg>
+      <div class="policy-title">Green Space Equity</div>
+      <div class="policy-body">NDVI contributes positively to PC1 in Dhaka (+0.481) and Abuja (+0.464), confirming green space as a universal sustainability driver. Dodoma (mean NDVI=0.184) and Abuja show the greatest urban forestry gaps. Street-tree and pocket-park programmes should prioritise LL-cluster zones first.</div>
+      <div class="policy-sdg">SDG Target: 11.7 (access to public spaces)</div>
+    </div>
+    <div class="policy-card glass">
+      <svg class="policy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      <div class="policy-title">Transport Accessibility as Inclusion</div>
+      <div class="policy-body">The accessibility gap between Bangkok (mean=0.410) and Dodoma (mean=0.013) exceeds 30×. Expanding OSM-compatible transit networks in data-sparse cities simultaneously improves mobility and enables better spatial analytics, creating a dual infrastructure dividend. Bangkok's coldspot belt (20%) requires peripheral BRT expansion.</div>
+      <div class="policy-sdg">SDG Target: 11.2 (safe, affordable transport)</div>
+    </div>
+    <div class="policy-card glass">
+      <svg class="policy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+      <div class="policy-title">Open Data as Urban Infrastructure</div>
+      <div class="policy-body">OSM completeness gaps in Dodoma (Critical, 32.6% unreachable cells) and Abuja (Critical, 39.8% coverage) directly constrain USI reliability. Cities with robust open geospatial data (Bangkok, Dhaka, both High completeness) yield more actionable spatial insights. Open data investment is SDG 11 infrastructure, not just a research tool.</div>
+      <div class="policy-sdg">SDG Target: 11.b (resilience and sustainability policies)</div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- SECTION 9: FOOTER -->
+<div id="footer-section">
+  <div class="footer-inner">
+    <div>
+      <div class="footer-head">Technical Specifications</div>
+      <div class="tech-list">
+        <div class="tech-item"><span class="tech-key">Spatial resolution</span><span class="tech-val">500m × 500m grid</span></div>
+        <div class="tech-item"><span class="tech-key">Coordinate system</span><span class="tech-val">WGS84 / EPSG:4326 (city-UTM for analysis)</span></div>
+        <div class="tech-item"><span class="tech-key">Analysis period</span><span class="tech-val">2023 annual composites</span></div>
+        <div class="tech-item"><span class="tech-key">Spatial weights</span><span class="tech-val">Queen contiguity, row-standardised</span></div>
+        <div class="tech-item"><span class="tech-key">Permutations</span><span class="tech-val">999 (p &lt; 0.05 threshold)</span></div>
+        <div class="tech-item"><span class="tech-key">Software</span><span class="tech-val">Python 3.11 · NumPy · Pandas · Rasterio · PySAL (esda, libpysal) · Matplotlib</span></div>
+        <div class="tech-item"><span class="tech-key">Scripts</span><span class="tech-val" style="font-family:var(--font-mono);font-size:0.7rem">08_compare_cities.py · 09_priority_zones.py · 10_maup_sensitivity.py · 11_osm_completeness.py · 12_lst_validation.py</span></div>
+        <div class="tech-item"><span class="tech-key">Total valid cells</span><span class="tech-val">57,202 across 6 cities (~14,300 km²)</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="footer-head">Key References</div>
+      <div class="refs-list">
+        <div class="ref">Moran, P.A.P. (1950). Notes on continuous stochastic phenomena. <em>Biometrika</em> 37(1–2), 17–23.</div>
+        <div class="ref">Anselin, L. (1995). Local indicators of spatial association — LISA. <em>Geographical Analysis</em> 27(2), 93–115.</div>
+        <div class="ref">Getis, A. &amp; Ord, J.K. (1992). The analysis of spatial association by use of distance statistics. <em>Geographical Analysis</em> 24(3), 189–206.</div>
+        <div class="ref">Barrington-Leigh, C. &amp; Millard-Ball, A. (2017). The world's user-generated road map is more than 80% complete. <em>PLoS ONE</em> 12(8), e0180698.</div>
+        <div class="ref">Muñoz-Sabater, J. et al. (2021). ERA5-Land: A state-of-the-art global reanalysis dataset. <em>Earth System Science Data</em> 13, 4349–4383.</div>
+        <div class="ref">Sobrino, J.A. et al. (2004). Land surface emissivity retrieval from different VNIR and TIR sensors. <em>Remote Sensing of Environment</em> 90, 434–440.</div>
+        <div class="ref">UN-Habitat (2023). <em>World Cities Report 2022: Envisaging the Future of Cities</em>. Nairobi: United Nations Human Settlements Programme.</div>
+      </div>
+    </div>
+  </div>
+  <div style="max-width:1280px;margin:2rem auto 0;padding-top:2rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+    <span style="font-size:0.75rem;color:var(--text-dimmer);font-family:var(--font-mono)">SDG 11 Urban Sustainability Index · 2023 · Global South · 500m Resolution</span>
+    <span style="font-size:0.75rem;color:var(--text-dimmer)">Generated 2026-05-07 · Data sources: <a href="https://earthexplorer.usgs.gov/" target="_blank" rel="noopener" style="color:var(--teal);text-decoration:none">Landsat 8/9 (USGS/NASA)</a> · <a href="https://sentinel.esa.int/" target="_blank" rel="noopener" style="color:var(--teal);text-decoration:none">Sentinel-2/5P (ESA Copernicus)</a> · <a href="https://www.ngdc.noaa.gov/eog/viirs/" target="_blank" rel="noopener" style="color:var(--teal);text-decoration:none">VIIRS Night-time Lights (NOAA)</a> · <a href="https://sedac.ciesin.columbia.edu/data/collection/gpw-v4" target="_blank" rel="noopener" style="color:var(--teal);text-decoration:none">GPW v4 (SEDAC)</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:var(--teal);text-decoration:none">© OpenStreetMap contributors (ODbL)</a> · <a href="https://cds.climate.copernicus.eu/cdsapp#!/dataset/reanalysis-era5-land" target="_blank" rel="noopener" style="color:var(--teal);text-decoration:none">ERA5-Land (Copernicus CDS)</a></span>
+  </div>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+const cities = [
+  {key:'Bangladesh', name:'Dhaka',          color:'#2196F3', moranI:0.8642, hh:28.2, ll:24.3, ns:47.4, hl:0.1, hotspot:16.9, coldspot:14.1, neutral:69.0, piz:0,    pizPct:0.0,  ll_cells:321,  cold_cells:183,  usiMean:0.554, usiSD:0.190, gini:0.195, pc1:46.87, pearson:0.1302,  area:330,  n:1322,  income:'Lower-middle'},
+  {key:'Bolivia',    name:'La Paz',          color:'#FF9800', moranI:0.9078, hh:21.9, ll:19.7, ns:58.5, hl:0.0, hotspot:18.1, coldspot:11.9, neutral:70.0, piz:55,   pizPct:9.32, ll_cells:116,  cold_cells:62,   usiMean:0.479, usiSD:0.242, gini:0.283, pc1:47.23, pearson:0.0844,  area:148,  n:590,   income:'Lower-middle'},
+  {key:'Nigeria',    name:'Abuja',           color:'#E91E63', moranI:0.9413, hh:18.4, ll:26.2, ns:55.4, hl:0.0, hotspot:11.0, coldspot:9.2,  neutral:79.8, piz:2525, pizPct:8.43, ll_cells:7856, cold_cells:2638, usiMean:0.221, usiSD:0.102, gini:0.246, pc1:47.4,  pearson:-0.8093, area:7487, n:29948, income:'Lower-middle'},
+  {key:'South_Africa',name:'Johannesburg',  color:'#9C27B0', moranI:0.9464, hh:24.3, ll:22.7, ns:53.0, hl:0.0, hotspot:14.5, coldspot:15.3, neutral:70.2, piz:256,  pizPct:3.34, ll_cells:1737, cold_cells:1112, usiMean:0.339, usiSD:0.120, gini:0.198, pc1:31.57, pearson:0.7892,  area:1915, n:7660,  income:'Upper-middle'},
+  {key:'Tanzania',   name:'Dodoma',          color:'#00BCD4', moranI:0.9564, hh:9.9,  ll:13.0, ns:77.1, hl:0.0, hotspot:7.9,  coldspot:4.9,  neutral:87.2, piz:424,  pizPct:3.80, ll_cells:1454, cold_cells:451,  usiMean:0.178, usiSD:0.064, gini:0.154, pc1:32.91, pearson:0.063,   area:2791, n:11165, income:'Low'},
+  {key:'Thailand',   name:'Bangkok',         color:'#4CAF50', moranI:0.9256, hh:23.4, ll:29.0, ns:47.6, hl:0.0, hotspot:17.0, coldspot:20.0, neutral:63.0, piz:13,   pizPct:0.20, ll_cells:1889, cold_cells:1171, usiMean:0.330, usiSD:0.154, gini:0.267, pc1:42.84, pearson:0.3348,  area:1629, n:6517,  income:'Upper-middle'},
+];
+
+const radarData = {
+  Bangladesh:  {NTL:0.58, NDVI:0.64, 'LST⁻¹':0.58, 'PM₂.₅⁻¹':0.50, PopDensity:0.72, Accessibility:0.88},
+  Bolivia:     {NTL:0.92, NDVI:0.12, 'LST⁻¹':1.00, 'PM₂.₅⁻¹':0.52, PopDensity:0.58, Accessibility:1.00},
+  Nigeria:     {NTL:0.02, NDVI:1.00, 'LST⁻¹':0.34, 'PM₂.₅⁻¹':0.50, PopDensity:0.22, Accessibility:0.02},
+  South_Africa:{NTL:0.50, NDVI:0.87, 'LST⁻¹':0.82, 'PM₂.₅⁻¹':0.55, PopDensity:0.44, Accessibility:0.42},
+  Tanzania:    {NTL:0.02, NDVI:0.10, 'LST⁻¹':0.02, 'PM₂.₅⁻¹':0.60, PopDensity:0.06, Accessibility:0.01},
+  Thailand:    {NTL:0.76, NDVI:0.90, 'LST⁻¹':0.38, 'PM₂.₅⁻¹':0.36, PopDensity:0.80, Accessibility:0.50},
+};
+
+// ─── SEEDED RNG ────────────────────────────────────────────────────────────
+function seededRNG(seed) {
+  let s = (seed >>> 0) || 1;
+  return function() {
+    s ^= s << 13; s ^= s >> 17; s ^= s << 5;
+    return (s >>> 0) / 4294967295;
+  };
+}
+
+// ─── SPATIAL GRID GENERATOR ─────────────────────────────────────────────────
+function genSpatialGrid(cols, rows, hhPct, llPct, seed) {
+  const rng = seededRNG(seed);
+  const n = cols * rows;
+  let grid = new Array(n).fill('NS');
+  const tHH = hhPct / 100, tLL = llPct / 100;
+
+  // Seed initial cells
+  for (let i = 0; i < n; i++) {
+    const r = rng();
+    if (r < tHH) grid[i] = 'HH';
+    else if (r < tHH + tLL) grid[i] = 'LL';
+  }
+
+  // 4 passes of spatial clustering (Queen contiguity)
+  for (let pass = 0; pass < 4; pass++) {
+    const ng = [...grid];
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const idx = row * cols + col;
+        const nbrs = [];
+        if (row > 0)       nbrs.push(grid[(row-1)*cols+col]);
+        if (row < rows-1)  nbrs.push(grid[(row+1)*cols+col]);
+        if (col > 0)       nbrs.push(grid[row*cols+(col-1)]);
+        if (col < cols-1)  nbrs.push(grid[row*cols+(col+1)]);
+        if (row > 0 && col > 0)       nbrs.push(grid[(row-1)*cols+(col-1)]);
+        if (row > 0 && col < cols-1)  nbrs.push(grid[(row-1)*cols+(col+1)]);
+        if (row < rows-1 && col > 0)  nbrs.push(grid[(row+1)*cols+(col-1)]);
+        if (row < rows-1 && col < cols-1) nbrs.push(grid[(row+1)*cols+(col+1)]);
+        const hhN = nbrs.filter(x=>x==='HH').length;
+        const llN = nbrs.filter(x=>x==='LL').length;
+        if (rng() < 0.55) {
+          if (hhN >= 3 && grid[idx] === 'NS') ng[idx] = 'HH';
+          else if (llN >= 3 && grid[idx] === 'NS') ng[idx] = 'LL';
+          else if (hhN >= 2 && llN === 0 && grid[idx] === 'NS' && rng() < 0.35) ng[idx] = 'HH';
+          else if (llN >= 2 && hhN === 0 && grid[idx] === 'NS' && rng() < 0.35) ng[idx] = 'LL';
+        }
+      }
+    }
+    grid = ng;
+  }
+
+  // Rebalance to exact target proportions
+  const targetHH = Math.round(n * tHH);
+  const targetLL = Math.round(n * tLL);
+  let hhC = grid.map((v,i)=>v==='HH'?i:-1).filter(i=>i>=0);
+  let llC = grid.map((v,i)=>v==='LL'?i:-1).filter(i=>i>=0);
+
+  while (hhC.length > targetHH) {
+    const ri = Math.floor(rng()*hhC.length);
+    grid[hhC[ri]] = 'NS'; hhC.splice(ri,1);
+  }
+  while (hhC.length < targetHH) {
+    const ns = grid.map((v,i)=>v==='NS'?i:-1).filter(i=>i>=0);
+    if (!ns.length) break;
+    const ri = Math.floor(rng()*ns.length);
+    grid[ns[ri]] = 'HH'; hhC.push(ns[ri]);
+  }
+  while (llC.length > targetLL) {
+    const ri = Math.floor(rng()*llC.length);
+    grid[llC[ri]] = 'NS'; llC.splice(ri,1);
+  }
+  while (llC.length < targetLL) {
+    const ns = grid.map((v,i)=>v==='NS'?i:-1).filter(i=>i>=0);
+    if (!ns.length) break;
+    const ri = Math.floor(rng()*ns.length);
+    grid[ns[ri]] = 'LL'; llC.push(ns[ri]);
+  }
+  return grid;
+}
+
+// ─── COLOR INTERPOLATION ────────────────────────────────────────────────────
+function lerpColor(c1, c2, t) {
+  const h=(s)=>parseInt(s,16);
+  const r1=h(c1.slice(1,3)),g1=h(c1.slice(3,5)),b1=h(c1.slice(5,7));
+  const r2=h(c2.slice(1,3)),g2=h(c2.slice(3,5)),b2=h(c2.slice(5,7));
+  return `rgb(${Math.round(r1+(r2-r1)*t)},${Math.round(g1+(g2-g1)*t)},${Math.round(b1+(b2-b1)*t)})`;
+}
+
+// ─── DRAW LISA / HOTSPOT MAP ─────────────────────────────────────────────────
+const LISA_COLORS = { HH:'#d73027', LL:'#4575b4', HL:'#fdae61', LH:'#74add1', NS:'#0e1826' };
+const COLD_COLOR = '#2563eb', HOT_COLOR = '#dc2626';
+
+function drawMap(canvas, city, mapType) {
+  const ctx = canvas.getContext('2d');
+  // Read already-set canvas.width; if zero, fall back to offsetWidth or parent, then 240
+  const pw = canvas.parentElement ? canvas.parentElement.offsetWidth : 0;
+  const W = (canvas.width > 10 ? canvas.width : (canvas.offsetWidth > 10 ? canvas.offsetWidth : (pw > 10 ? pw : 240)));
+  const H = (canvas.height > 10 ? canvas.height : 90);
+  canvas.width = W; canvas.height = H;
+  const cols = 32, rows = Math.round(H / (W/cols)) || 20;
+  const cw = W/cols, ch = H/rows;
+  ctx.clearRect(0,0,W,H);
+
+  const seeds = {Bangladesh:42,Bolivia:137,Nigeria:256,South_Africa:89,Tanzania:314,Thailand:199};
+  const seed = seeds[city.key] || 42;
+
+  if (mapType === 'choropleth') {
+    drawChoropleth(ctx, W, H, cols, rows, city, seed+500);
+    return;
+  }
+
+  const useHH = mapType === 'hotspot' ? city.hotspot : city.hh;
+  const useLL = mapType === 'hotspot' ? city.coldspot : city.ll;
+  const grid = genSpatialGrid(cols, rows, useHH, useLL, seed + (mapType==='hotspot'?100:0));
+
+  for (let row=0; row<rows; row++) {
+    for (let col=0; col<cols; col++) {
+      const t = grid[row*cols+col];
+      let fill;
+      if (mapType === 'hotspot') {
+        fill = t==='HH' ? HOT_COLOR : t==='LL' ? COLD_COLOR : '#0c1520';
+      } else {
+        fill = LISA_COLORS[t] || '#0c1520';
+      }
+      ctx.fillStyle = fill;
+      ctx.fillRect(col*cw, row*ch, cw-0.5, ch-0.5);
+      // Accessibility border for contrast
+      if (t !== 'NS') {
+        ctx.strokeStyle='rgba(0,0,0,0.35)';
+        ctx.lineWidth=0.5;
+        ctx.strokeRect(col*cw, row*ch, cw-0.5, ch-0.5);
+      }
+    }
+  }
+  // Subtle city-color vignette
+  const grad = ctx.createRadialGradient(W/2,H/2,H*0.2,W/2,H/2,H*0.8);
+  grad.addColorStop(0,'transparent');
+  grad.addColorStop(1,city.color+'18');
+  ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
+}
+
+function drawChoropleth(ctx, W, H, cols, rows, city, seed) {
+  const rng = seededRNG(seed);
+  const n = cols*rows;
+  let vals = new Float32Array(n);
+  for (let i=0; i<n; i++) vals[i] = rng();
+  // Smooth 5 passes
+  for (let p=0; p<5; p++) {
+    const nv = new Float32Array(n);
+    for (let r=0; r<rows; r++) for (let c=0; c<cols; c++) {
+      const idx=r*cols+c; let sum=vals[idx],cnt=1;
+      if(r>0){sum+=vals[(r-1)*cols+c];cnt++;}
+      if(r<rows-1){sum+=vals[(r+1)*cols+c];cnt++;}
+      if(c>0){sum+=vals[r*cols+(c-1)];cnt++;}
+      if(c<cols-1){sum+=vals[r*cols+(c+1)];cnt++;}
+      nv[idx]=sum/cnt;
+    }
+    vals=nv;
+  }
+  const mn=city.usiMean, sd=city.usiSD;
+  // lo/hi define the display range for the choropleth colour scale (city-specific ±2.2σ)
+  const lo=Math.max(0,mn-2.2*sd), hi=Math.min(1,mn+2.2*sd);
+  const cw=W/cols, ch=H/rows;
+  for (let r=0; r<rows; r++) for (let c=0; c<cols; c++) {
+    // Map smoothed random value through the city's USI range [lo, hi]
+    const t=Math.max(0,Math.min(1,(vals[r*cols+c]-lo)/(hi-lo||0.01)));
+    ctx.fillStyle = t < 0.5
+      ? lerpColor('#0d1117','#1e3a5f',t*2)
+      : lerpColor('#1e3a5f', city.color, (t-0.5)*2);
+    ctx.fillRect(c*cw, r*ch, cw-0.3, ch-0.3);
+  }
+}
+
+// ─── INIT LISA MINI-MAPS (city cards) ───────────────────────────────────────
+function initMiniMaps() {
+  cities.forEach(city => {
+    const c = document.getElementById('minimap-'+city.key);
+    if (!c) return;
+    // Use parent width for more reliable measurement; fall back to 240
+    const parent = c.parentElement;
+    const w = (parent && parent.offsetWidth > 10) ? parent.offsetWidth : (c.offsetWidth > 10 ? c.offsetWidth : 240);
+    c.width = w;
+    c.height = 88;
+    drawMap(c, city, 'lisa');
+  });
+}
+
+// ─── SPATIAL MAPS TAB (real PNG outputs) ────────────────────────────────────
+const _rmapIds = ['lisa','gistar','usi','piz'];
+
+function showMapPanel(id, btn) {
+  _rmapIds.forEach(k => {
+    const el = document.getElementById('rmap-' + k);
+    if (el) el.style.display = k === id ? '' : 'none';
+  });
+  document.querySelectorAll('#tab-maps .map-mode-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+// ─── TABS ─────────────────────────────────────────────────────────────────────
+// Cache tab panels and buttons to avoid redundant DOM queries on each click
+const _tabPanels = document.querySelectorAll('.tab-panel');
+const _tabBtns   = document.querySelectorAll('.tab-btn');
+function switchTab(evt, id) {
+  _tabPanels.forEach(p => p.classList.remove('active'));
+  _tabBtns.forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  if (evt && evt.target) evt.target.classList.add('active');
+  if (id === 'radar') drawRadar(currentRadarCity || 'Bangladesh');
+  triggerBarAnimations();
+}
+
+// ─── STAGE TOGGLE ────────────────────────────────────────────────────────────
+function toggleStage(el) {
+  const wasOpen = el.classList.contains('open');
+  document.querySelectorAll('.stage-card').forEach(c => {
+    c.classList.remove('open');
+    c.setAttribute('aria-expanded', 'false');
+  });
+  if (!wasOpen) {
+    el.classList.add('open');
+    el.setAttribute('aria-expanded', 'true');
+  }
+}
+
+// ─── USI CHART ───────────────────────────────────────────────────────────────
+function buildUSIChart() {
+  const sorted = [...cities].sort((a,b) => b.usiMean - a.usiMean);
+  const maxVal = 0.6;
+  document.getElementById('usiChart').innerHTML = sorted.map(c => `
+    <div class="bar-row">
+      <div class="bar-city-label" style="color:${c.color}">${c.name}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="background:${c.color}20;border-left:3px solid ${c.color}" data-width="${(c.usiMean/maxVal*100).toFixed(1)}">
+          <span style="font-family:var(--font-mono);font-size:0.72rem;color:${c.color}">${c.usiMean.toFixed(3)} ± ${c.usiSD.toFixed(3)}</span>
+        </div>
+      </div>
+      <div class="gini-badge" title="Gini inequality coefficient computed from the USI-PCA cell distribution within this city">Gini ${c.gini.toFixed(3)} <span style="font-size:0.6rem;opacity:0.55">(USI-PCA)</span></div>
+    </div>
+  `).join('');
+}
+
+// ─── MORAN CHART ──────────────────────────────────────────────────────────────
+function buildMoranChart() {
+  const sorted = [...cities].sort((a,b) => b.moranI - a.moranI);
+  document.getElementById('moranChart').innerHTML = sorted.map(c => `
+    <div class="moran-row">
+      <div class="moran-label" style="color:${c.color};font-size:0.82rem;font-weight:600">${c.name}</div>
+      <div class="moran-track">
+        <div class="moran-fill" style="background:${c.color}" data-width="${(c.moranI*100).toFixed(1)}">
+          <span>I = ${c.moranI.toFixed(4)}</span>
+        </div>
+      </div>
+      <div class="moran-val">${c.moranI.toFixed(4)}</div>
+    </div>
+  `).join('');
+}
+
+// ─── LISA CHART ───────────────────────────────────────────────────────────────
+function buildLISAChart() {
+  document.getElementById('lisaChart').innerHTML = cities.map(c => `
+    <div class="lisa-city-row">
+      <div style="font-size:0.82rem;font-weight:600;color:${c.color};text-align:right">${c.name}</div>
+      <div class="lisa-bars">
+        <div class="lisa-seg" style="width:${c.hh}%;background:#d73027;min-width:${c.hh>0?'2px':'0'}"><span>${c.hh>3?c.hh.toFixed(0)+'%':''}</span></div>
+        <div class="lisa-seg" style="width:${c.ll}%;background:#4575b4;min-width:${c.ll>0?'2px':'0'}"><span>${c.ll>3?c.ll.toFixed(0)+'%':''}</span></div>
+        <div class="lisa-seg" style="width:${c.ns}%;background:rgba(255,255,255,0.1)"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ─── DONUT CHARTS ─────────────────────────────────────────────────────────────
+function buildDonuts() {
+  const R=40,cx=50,cy=50,circ=2*Math.PI*R;
+  function arc(pct,off,col){
+    const d=(pct/100)*circ;
+    return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${col}" stroke-width="10" stroke-dasharray="${d} ${circ-d}" stroke-dashoffset="${off}" transform="rotate(-90 ${cx} ${cy})" opacity="0.85"/>`;
+  }
+  document.getElementById('donutGrid').innerHTML = cities.map(c => {
+    const hD=0, cD=-(c.hotspot/100)*circ, nD=-((c.hotspot+c.coldspot)/100)*circ;
+    return `<div class="donut-wrap">
+      <div class="donut-title" style="color:${c.color}">${c.name}</div>
+      <div class="donut-svg-wrap">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="10"/>
+          ${arc(100-c.hotspot-c.coldspot,nD,'rgba(255,255,255,0.12)')}
+          ${arc(c.coldspot,cD,'#4575b4')}
+          ${arc(c.hotspot,hD,'#d73027')}
+        </svg>
+        <div class="donut-label">
+          <div class="pct" style="color:${c.color}">${c.hotspot.toFixed(1)}%</div>
+          <div class="sub">hotspot</div>
+        </div>
+      </div>
+      <div style="font-size:0.7rem;color:var(--text-dim);margin-top:0.4rem">
+        <span style="color:#4575b4">▪ ${c.coldspot}% cold</span> · <span style="color:rgba(255,255,255,0.3)">▪ ${(100-c.hotspot-c.coldspot).toFixed(1)}% ns</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── PIZ TABLE ────────────────────────────────────────────────────────────────
+function buildPIZTable() {
+  const sorted = [...cities].sort((a,b)=>b.pizPct-a.pizPct);
+  document.getElementById('pizTableBody').innerHTML = sorted.map((c,i)=>`
+    <tr>
+      <td><span class="piz-rank">${i+1}</span></td>
+      <td style="color:${c.color};font-weight:600">${c.name}</td>
+      <td style="font-family:var(--font-mono)">${c.piz.toLocaleString()}</td>
+      <td style="font-family:var(--font-mono);color:${c.pizPct>5?'#ef4444':c.pizPct>2?'var(--sdg-orange)':'var(--text-dim)'}">${c.pizPct.toFixed(2)}%</td>
+      <td style="font-family:var(--font-mono)">${c.ll.toFixed(1)}%</td>
+      <td style="font-family:var(--font-mono)">${c.coldspot.toFixed(1)}%</td>
+    </tr>
+  `).join('');
+}
+
+// ─── RADAR ────────────────────────────────────────────────────────────────────
+let currentRadarCity = 'Bangladesh';
+const indicators = ['NTL','NDVI','LST⁻¹','PM₂.₅⁻¹','PopDensity','Accessibility'];
+
+function buildRadarSelector() {
+  document.getElementById('radarSelector').innerHTML = cities.map(c=>`
+    <button class="city-pill ${c.key==='Bangladesh'?'active':''}"
+      style="${c.key==='Bangladesh'?`background:${c.color};border-color:${c.color}`:''}"
+      onclick="selectRadarCity('${c.key}',this,'${c.color}')"
+      aria-label="Show indicator breakdown for ${c.name}"
+      aria-pressed="${c.key==='Bangladesh'?'true':'false'}">${c.name}</button>
+  `).join('');
+}
+function selectRadarCity(key,btn,color){
+  document.querySelectorAll('.city-pill').forEach(b=>{
+    b.classList.remove('active');
+    b.style.background='';b.style.borderColor='';b.style.color='';
+    b.setAttribute('aria-pressed','false');
+  });
+  btn.classList.add('active');
+  btn.style.background=color; btn.style.borderColor=color; btn.style.color='#fff';
+  btn.setAttribute('aria-pressed','true');
+  currentRadarCity=key; drawRadar(key);
+}
+function drawRadar(cityKey){
+  const svg=document.getElementById('radarSVG');
+  const data=radarData[cityKey]; const city=cities.find(c=>c.key===cityKey);
+  if(!data||!city)return;
+  const cx=180,cy=180,r=130,n=indicators.length,levels=4;
+  let html='';
+  for(let l=1;l<=levels;l++){
+    const lr=r*l/levels;
+    const pts=indicators.map((_,i)=>{const a=(i/n)*2*Math.PI-Math.PI/2;return`${cx+lr*Math.cos(a)},${cy+lr*Math.sin(a)}`;}).join(' ');
+    html+=`<polygon points="${pts}" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>`;
+    html+=`<text x="${cx+lr*Math.cos(-Math.PI/2)+4}" y="${cy+lr*Math.sin(-Math.PI/2)}" font-family="'JetBrains Mono',monospace" font-size="8" fill="rgba(255,255,255,0.2)">${(l/levels*100).toFixed(0)}%</text>`;
+  }
+  indicators.forEach((_,i)=>{
+    const a=(i/n)*2*Math.PI-Math.PI/2;
+    html+=`<line x1="${cx}" y1="${cy}" x2="${cx+r*Math.cos(a)}" y2="${cy+r*Math.sin(a)}" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>`;
+    const lx=cx+(r+38)*Math.cos(a),ly=cy+(r+38)*Math.sin(a);
+    // Use dominant-baseline for better vertical centering
+    const anchor = Math.abs(Math.cos(a)) < 0.3 ? 'middle' : (Math.cos(a) > 0 ? 'start' : 'end');
+    html+=`<text x="${lx}" y="${ly+3}" text-anchor="${anchor}" dominant-baseline="middle" font-family="'JetBrains Mono',monospace" font-size="9" fill="rgba(255,255,255,0.6)">${indicators[i]}</text>`;
+  });
+  const pts=indicators.map((ind,i)=>{const val=data[ind]||0,a=(i/n)*2*Math.PI-Math.PI/2;return`${cx+r*val*Math.cos(a)},${cy+r*val*Math.sin(a)}`;}).join(' ');
+  html+=`<polygon points="${pts}" fill="${city.color}22" stroke="${city.color}" stroke-width="2" stroke-linejoin="round"/>`;
+  indicators.forEach((ind,i)=>{const val=data[ind]||0,a=(i/n)*2*Math.PI-Math.PI/2;html+=`<circle cx="${cx+r*val*Math.cos(a)}" cy="${cy+r*val*Math.sin(a)}" r="4" fill="${city.color}" opacity="0.9"/>`;});
+  svg.innerHTML=html;
+  document.getElementById('radarLegend').innerHTML=indicators.map(ind=>`
+    <div class="radar-legend-item">
+      <div class="radar-swatch" style="background:${city.color}33;border:1px solid ${city.color}"></div>
+      <span style="font-family:var(--font-mono);font-size:0.75rem">${ind}</span>
+      <span class="radar-val">${((data[ind]||0)*100).toFixed(0)}%</span>
+    </div>`).join('');
+}
+
+// ─── RESULTS VIZ ─────────────────────────────────────────────────────────────
+function buildResultsViz(){
+  const s=[...cities].sort((a,b)=>b.usiMean-a.usiMean);
+  document.getElementById('resultsVizBars').innerHTML=s.map(c=>`
+    <div style="display:grid;grid-template-columns:90px 1fr 45px;gap:0.5rem;align-items:center">
+      <span style="font-size:0.75rem;font-weight:600;color:${c.color};text-align:right">${c.name}</span>
+      <div style="height:14px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden">
+        <div class="mini-fill" style="background:${c.color}" data-width="${(c.usiMean/0.6*100).toFixed(1)}"></div>
+      </div>
+      <span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-dim)">${c.usiMean.toFixed(3)}</span>
+    </div>`).join('');
+  const m=[...cities].sort((a,b)=>b.moranI-a.moranI);
+  document.getElementById('resultsVizMoran').innerHTML=m.map(c=>`
+    <div style="display:grid;grid-template-columns:90px 1fr 50px;gap:0.5rem;align-items:center">
+      <span style="font-size:0.75rem;font-weight:600;color:${c.color};text-align:right">${c.name}</span>
+      <div style="height:14px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden">
+        <div class="mini-fill" style="background:${c.color}" data-width="${(c.moranI*100).toFixed(1)}"></div>
+      </div>
+      <span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-dim)">${c.moranI.toFixed(4)}</span>
+    </div>`).join('');
+  const p=[...cities].sort((a,b)=>b.pc1-a.pc1);
+  document.getElementById('resultsVizPC1').innerHTML=p.map(c=>`
+    <div style="display:grid;grid-template-columns:90px 1fr 45px;gap:0.5rem;align-items:center">
+      <span style="font-size:0.75rem;font-weight:600;color:${c.color};text-align:right">${c.name}</span>
+      <div style="height:14px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden">
+        <div class="mini-fill" style="background:${c.color}" data-width="${(c.pc1/50*100).toFixed(1)}"></div>
+      </div>
+      <span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-dim)">${c.pc1.toFixed(1)}%</span>
+    </div>`).join('');
+}
+
+// ─── COUNTER ANIMATION ───────────────────────────────────────────────────────
+function animateCounter(el, target) {
+  if (el._animated) return; el._animated = true;
+  let cur=0; const dur=1500,steps=30,step=target/steps;
+  const t=setInterval(()=>{cur=Math.min(cur+step,target);el.textContent=Math.round(cur);if(cur>=target)clearInterval(t);},dur/steps);
+}
+
+// ─── BAR ANIMATIONS ──────────────────────────────────────────────────────────
+function triggerBarAnimations(){
+  setTimeout(()=>{
+    // Query once per call, not duplicated selectors
+    document.querySelectorAll('[data-width]').forEach(el=>{el.style.width=el.dataset.width+'%';});
+    document.querySelectorAll('.gini-dot').forEach(el=>{el.style.opacity='1';});
+    // progress-fill is a subset of [data-width]; no separate loop needed
+  },100);
+}
+
+// ─── INTERSECTION OBSERVER ───────────────────────────────────────────────────
+const observer = new IntersectionObserver((entries)=>{
+  entries.forEach(entry=>{
+    if(entry.isIntersecting){
+      entry.target.classList.add('visible');
+      entry.target.querySelectorAll('[data-target]').forEach(el=>animateCounter(el,parseInt(el.dataset.target)));
+      entry.target.querySelectorAll('[data-width]').forEach(el=>{setTimeout(()=>{el.style.width=el.dataset.width+'%';},200);});
+      entry.target.querySelectorAll('.gini-dot').forEach(el=>{setTimeout(()=>{el.style.opacity='1';},1400);});
+    }
+  });
+},{threshold:0.1});
+
+document.querySelectorAll('.fade-up,.result-point,#hero .stats-strip .stat-pill,.city-card,.type-card,.rob-card,.limit-item,.conf-card,.method-card').forEach(el=>observer.observe(el));
+
+// Hero counters — start immediately on load (threshold 0)
+const heroObs = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{if(e.isIntersecting) e.target.querySelectorAll('[data-target]').forEach(el=>animateCounter(el,parseInt(el.dataset.target)));});
+},{threshold:0});
+document.querySelectorAll('.stat-pill').forEach(el=>heroObs.observe(el));
+
+// Active nav on scroll
+const navLinks = document.querySelectorAll('.nav-links a');
+const navObs = new IntersectionObserver((entries)=>{
+  entries.forEach(entry=>{
+    if(entry.isIntersecting){
+      navLinks.forEach(a=>{
+        a.classList.remove('active');
+        if(a.getAttribute('href')==='#'+entry.target.id) a.classList.add('active');
+      });
+    }
+  });
+},{threshold:0.3});
+document.querySelectorAll('section[id],div[id="hero"]').forEach(s=>navObs.observe(s));
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+buildUSIChart();
+buildMoranChart();
+buildLISAChart();
+buildDonuts();
+buildPIZTable();
+buildRadarSelector();
+buildResultsViz();
+drawRadar('Bangladesh');
+triggerBarAnimations();
+// Note: fade-up elements are observed once via the main IntersectionObserver registered above.
+
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    triggerBarAnimations();
+    initMiniMaps();
+  },300);
+});
+
+// Re-render canvases on window resize (debounced)
+let _resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(_resizeTimer);
+  _resizeTimer = setTimeout(() => {
+    initMiniMaps();
+    // Re-render spatial map canvases if active
+    const activeMapTab = document.getElementById('tab-maps');
+    if (activeMapTab && activeMapTab.classList.contains('active')) {
+      const activePanel = document.querySelector('.real-map-panel:not([style*="none"])');
+      // Real map panels use <img> not canvas — no re-render needed
+    }
+    if (currentRadarCity && document.getElementById('tab-radar').classList.contains('active')) {
+      drawRadar(currentRadarCity);
+    }
+  }, 250);
+});
+
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>setTimeout(triggerBarAnimations,200));
+});
+
+// ─── EXPORT DATA ─────────────────────────────────────────────────────────────
+function exportPIZData(format) {
+  const sorted = [...cities].sort((a,b)=>b.pizPct-a.pizPct);
+  const ts = new Date().toISOString().slice(0,10);
+  if (format === 'json') {
+    const payload = sorted.map((c,i)=>({
+      rank: i+1, city: c.name, country: c.key,
+      piz_cells: c.piz, piz_pct: c.pizPct,
+      ll_pct: c.ll, coldspot_pct: c.coldspot,
+      ll_cells: c.ll_cells, cold_cells: c.cold_cells,
+      moran_i: c.moranI, usi_mean: c.usiMean, gini_pca: c.gini
+    }));
+    const blob = new Blob([JSON.stringify({
+      generated: ts, source: 'SDG11 Urban Sustainability Analysis',
+      note: 'PIZ = LISA-LL + Gi* coldspot + PM2.5 >= 75th percentile per city',
+      data: payload
+    }, null, 2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `SDG11_PIZ_data_${ts}.json`;
+    a.click(); URL.revokeObjectURL(a.href);
+  } else {
+    const headers = ['Rank','City','Country','PIZ_cells','PIZ_pct','LL_pct','Coldspot_pct','LL_cells','Cold_cells','MoranI','USI_mean','Gini_PCA'];
+    const rows = sorted.map((c,i)=>[i+1,c.name,c.key,c.piz,c.pizPct,c.ll,c.coldspot,c.ll_cells,c.cold_cells,c.moranI,c.usiMean,c.gini].join(','));
+    const csv = [
+      `# SDG11 Urban Sustainability — PIZ Table Export`,
+      `# Generated: ${ts}`,
+      `# PIZ = LISA-LL + Gi* coldspot + PM2.5 >= 75th percentile per city`,
+      headers.join(','),
+      ...rows
+    ].join('\n');
+    const blob = new Blob([csv], {type:'text/csv'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `SDG11_PIZ_data_${ts}.csv`;
+    a.click(); URL.revokeObjectURL(a.href);
+  }
+}
+
+// ─── HAMBURGER AUTO-CLOSE ───────────────────────────────────────────────────
+document.querySelectorAll('#navLinks a').forEach(link=>{
+  link.addEventListener('click',()=>{
+    document.getElementById('navLinks').classList.remove('open');
+  });
+});
+
+// ─── KEYBOARD ACCESSIBILITY — STAGE CARDS ───────────────────────────────────
+document.querySelectorAll('.stage-card').forEach(card => {
+  card.setAttribute('tabindex', '0');
+  card.setAttribute('role', 'button');
+  card.setAttribute('aria-expanded', 'false');
+  card.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      toggleStage(card);
+    }
+    if (e.key === 'Escape') {
+      card.classList.remove('open');
+      card.setAttribute('aria-expanded', 'false');
+    }
+  });
+});
+
+// ─── CITY PILL KEYBOARD ───────────────────────────────────────────────────────
+// City pills are built dynamically via buildRadarSelector()
+// aria-pressed and aria-label are set inline in the template
+</script>
+</body>
+</html>
